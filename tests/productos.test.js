@@ -592,3 +592,25 @@ describe('fecha local de hoy', () => {
     assert.equal(productos.fechaLocal?.(new Date(2026, 0, 5, 9)), '2026-01-05');
   });
 });
+
+describe('Plazos rápidos (rediseno-alta-y-foto)', () => {
+  const sumar = (fecha, plazo) => productos.sumarPlazo?.(fecha, plazo);
+
+  test('Una semana', () => {
+    assert.equal(sumar('2026-11-25', { dias: 3 }), '2026-11-28');
+    assert.equal(sumar('2026-11-25', { dias: 7 }), '2026-12-02');
+  });
+
+  test('sumar días con el cambio de hora', () => {
+    assert.equal(sumar('2026-03-28', { dias: 3 }), '2026-03-31');
+  });
+
+  test('Un mes desde el día 31', () => {
+    assert.equal(sumar('2027-01-31', { meses: 1 }), '2027-02-28');
+    assert.equal(sumar('2028-01-31', { meses: 1 }), '2028-02-29');
+  });
+
+  test('un mes en diciembre pasa al año siguiente', () => {
+    assert.equal(sumar('2026-12-15', { meses: 1 }), '2027-01-15');
+  });
+});

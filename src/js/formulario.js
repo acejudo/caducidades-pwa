@@ -5,14 +5,16 @@
 import {
   obtenerProducto, crearProducto, actualizarProducto, eliminarProducto, guardarFoto, obtenerFoto, ErrorLimiteProductos,
 } from './storage.js';
-import { CATEGORIAS, UNIDADES, NOTAS_MAX, PRODUCTOS_MAX, CANTIDAD_MAX } from './constantes.js';
-import { ErrorValidacion, fechaLocal } from './productos.js';
+import { CATEGORIAS, UNIDADES, NOTAS_MAX, PRODUCTOS_MAX, CANTIDAD_MAX, PLAZOS } from './constantes.js';
+import {
+  ErrorValidacion, fechaLocal, esFechaValida, sumarPlazo, diasRestantes, textoRelativo, nivelUrgencia,
+} from './productos.js';
 import { ICONOS } from './iconos.js';
 import { volver, reemplazar } from './router.js';
 import { confirmar as confirmarDialogo } from './dialogo.js';
 import { el, icono } from './utils.js';
 import { leerBorrador, guardarBorrador, descartarBorrador } from './borradores.js';
-import { fotoDeProducto } from './fotos.js';
+import { fotoDeProducto, sugerirFoto } from './fotos.js';
 import { pintarFoto } from './fotos-reales.js';
 import { mostrarAviso, conIndicadorDeCarga } from './feedback.js';
 
@@ -90,44 +92,101 @@ function activarQuitarFecha({ fechaCompra }, { quitarFecha }) {
   return actualizar;
 }
 
+// Plazos rápidos bajo la fecha de caducidad (product-form, "Plazos rápidos de caducidad";
+// design.md §4): cada botón pone hoy + su plazo y lanza input y change (así se limpia el
+// error y se guarda en el borrador). Está marcado el plazo que da la fecha actual, y junto
+// a la etiqueta se ve cuánto falta, con el color de su urgencia.
+function activarPlazos({ fechaCaducidad }, { plazos, ayudaCaducidad: ayuda }, hoy) {
+  const actualizar = () => {
+    const valor = fechaCaducidad.value;
+    const base = fechaLocal(hoy());
+    plazos.forEach((boton, i) => {
+      boton.setAttribute('aria-pressed', String(Boolean(valor) && sumarPlazo(base, PLAZOS[i]) === valor));
+    });
+    const valida = esFechaValida(valor);
+    const dias = valida ? diasRestantes(valor, hoy()) : null;
+    ayuda.textContent = valida ? textoRelativo(dias) : '';
+    for (const nivel of ['rojo', 'naranja', 'verde']) {
+      ayuda.classList.toggle(`urgencia-texto--${nivel}`, valida && nivelUrgencia(dias) === nivel);
+    }
+  };
+  plazos.forEach((boton, i) => boton.addEventListener('click', () => {
+    fechaCaducidad.value = sumarPlazo(fechaLocal(hoy()), PLAZOS[i]);
+    fechaCaducidad.dispatchEvent(new Event('input', { bubbles: true }));
+    fechaCaducidad.dispatchEvent(new Event('change', { bubbles: true }));
+  }));
+  fechaCaducidad.addEventListener('input', actualizar);
+  fechaCaducidad.addEventListener('change', actualizar);
+  actualizar();
+}
+
+// Notas plegadas (product-form, "Notas plegadas"; design.md §6): "Añadir notas" muestra el
+// campo y le pasa el foco. Con notas escritas (la edición o un borrador) ya se ve
+// desplegado. Plegar o desplegar no cambia ningún valor, así que no cuenta como cambio.
+function activarNotas({ notas }, { boton, zona }) {
+  const desplegar = () => {
+    zona.hidden = false;
+    boton.hidden = true;
+    boton.setAttribute('aria-expanded', 'true');
+  };
+  boton.addEventListener('click', () => {
+    desplegar();
+    notas.focus();
+  });
+  if (notas.value.trim()) desplegar();
+  else zona.hidden = true;
+}
+
 function opciones(lista, actual) {
   // Una unidad guardada que no está en la lista se añade para no perderla.
   const valores = lista.includes(actual) || !actual ? lista : [...lista, actual];
   return valores.map((valor) => el('option', { value: valor, text: valor }));
 }
 
-function campo(nombre, etiqueta, contenido, { obligatorio = false, opcional = false } = {}) {
-  return el('div', { class: 'campo', 'data-campo': nombre },
-    el('label', { class: 'campo__etiqueta', for: `campo-${nombre}` },
-      etiqueta,
-      obligatorio && el('span', { class: 'campo__obligatorio', 'aria-hidden': 'true', text: ' *' }),
-      opcional && el('span', { class: 'campo__opcional', text: ' (opcional)' })),
+// `ayuda`: un texto que va en la línea de la etiqueta, a la derecha (el "En 7 días" de la
+// fecha de caducidad); fuera del <label> para no cambiar el nombre del campo.
+function campo(nombre, etiqueta, contenido, { obligatorio = false, opcional = false, ayuda = null, id = null } = {}) {
+  const label = el('label', { class: 'campo__etiqueta', for: `campo-${nombre}` },
+    etiqueta,
+    obligatorio && el('span', { class: 'campo__obligatorio', 'aria-hidden': 'true', text: ' *' }),
+    opcional && el('span', { class: 'campo__opcional', text: ' (opcional)' }));
+  return el('div', { class: 'campo', 'data-campo': nombre, id },
+    ayuda ? el('div', { class: 'campo__cabecera' }, label, ayuda) : label,
     contenido,
     el('p', { class: 'campo__error', id: `error-${nombre}`, hidden: true }),
   );
 }
 
-// Zona de foto compacta, en una fila (product-form, "Zona de foto"): la miniatura y su
-// nombre si es predeterminada, la foto real con "Tu foto", o la cámara si no hay foto que
-// mostrar. Devuelve { zona, pintada }: `pintada` se resuelve cuando la foto real ya se ve.
-function zonaDeFoto(href, foto, { imagen, obtenerFoto: leerFoto }) {
-  const actual = fotoDeProducto({ foto });
-  if (!actual) {
-    const zona = el('a', { href, class: 'zona-foto' },
-      el('span', { class: 'zona-foto__imagen zona-foto__imagen--camara' }, icono(ICONOS.camara)),
-      el('span', { class: 'zona-foto__texto' },
-        el('span', { class: 'zona-foto__nombre', text: 'Toca para elegir foto' }),
-        el('span', { class: 'zona-foto__nota', text: 'Predeterminada, cámara o galería' })));
-    return { zona, pintada: Promise.resolve() };
-  }
-  const marco = el('span', { class: 'zona-foto__imagen' });
-  const pintada = pintarFoto(marco, { foto }, { imagen, obtenerFoto: leerFoto, ancho: 48, alto: 48 });
-  const zona = el('a', { href, class: 'zona-foto zona-foto--con-foto' },
+// Miniatura de la foto, a la izquierda del Nombre (product-form, "Zona de foto"): la foto
+// actual, o la cámara si no hay ninguna, con una insignia de cámara. Es un enlace a Elegir
+// foto; como solo tiene imágenes, su nombre accesible va en aria-label e incluye el de la
+// foto. `repintar(foto, imagen)` la cambia sin rehacer el formulario (la sugerencia por el
+// nombre) y devuelve una promesa que se resuelve cuando la foto real ya se ve.
+const LADO_MINIATURA = 72;
+
+function nombreDeMiniatura(actual) {
+  if (!actual) return 'Elegir foto';
+  return `Cambiar foto: ${actual.tipo === 'real' ? 'tu foto' : actual.nombre}`;
+}
+
+function miniaturaDeFoto(href, { obtenerFoto: leerFoto }) {
+  const marco = el('span', { class: 'miniatura-foto__imagen' });
+  const zona = el('a', { href, class: 'miniatura-foto' },
     marco,
-    el('span', { class: 'zona-foto__texto' },
-      el('span', { class: 'zona-foto__nombre', text: actual.tipo === 'real' ? 'Tu foto' : actual.nombre }),
-      el('span', { class: 'zona-foto__nota', text: 'Toca para cambiar' })));
-  return { zona, pintada };
+    el('span', { class: 'miniatura-foto__insignia', 'aria-hidden': 'true' }, icono(ICONOS.camara)));
+  function repintar(foto, imagen = null) {
+    const actual = fotoDeProducto({ foto });
+    zona.setAttribute('aria-label', nombreDeMiniatura(actual));
+    zona.classList.toggle('miniatura-foto--vacia', !actual);
+    return pintarFoto(marco, { foto }, {
+      imagen,
+      obtenerFoto: leerFoto,
+      ancho: LADO_MINIATURA,
+      alto: LADO_MINIATURA,
+      generico: actual ? ICONOS.producto : ICONOS.camara,
+    });
+  }
+  return { zona, repintar };
 }
 
 function construirFormulario(valores, { edicion, hrefFoto, foto, imagen, obtenerFoto: leerFoto }) {
@@ -139,52 +198,95 @@ function construirFormulario(valores, { edicion, hrefFoto, foto, imagen, obtener
   const fechaCompra = control('input', 'fechaCompra', { type: 'date' });
   const quitarFecha = el('button', { type: 'button', class: 'campo__quitar', 'aria-label': 'Quitar fecha de compra' },
     icono(ICONOS.cerrar));
-  const fechaCaducidad = control('input', 'fechaCaducidad', { type: 'date', required: true });
+  const fechaCaducidad = control('input', 'fechaCaducidad', {
+    type: 'date', required: true, 'aria-describedby': DESCRIPCION_BASE.fechaCaducidad,
+  });
+  const ayudaCaducidad = el('span', { class: 'campo__ayuda', id: DESCRIPCION_BASE.fechaCaducidad });
+  const plazos = PLAZOS.map((plazo) => el('button', {
+    type: 'button', class: 'plazo', 'aria-pressed': 'false', text: plazo.texto,
+  }));
   const cantidad = control('input', 'cantidad', { type: 'text', inputmode: 'decimal', autocomplete: 'off', class: 'campo__control cantidad__valor' });
   const unidad = el('select', { name: 'unidad', class: 'campo__control cantidad__unidad', 'aria-label': 'Unidad' },
     opciones(UNIDADES, valores.unidad));
-  const categoria = control('select', 'categoria');
-  categoria.append(...opciones(CATEGORIAS, valores.categoria));
+  // "Dónde lo guardas": un radio por categoría, a la vista como un control segmentado.
+  const ubicacion = el('fieldset', { class: 'campo segmentado', 'data-campo': 'categoria' },
+    el('legend', { class: 'campo__etiqueta', text: 'Dónde lo guardas' }),
+    el('div', { class: 'segmentado__opciones' },
+      CATEGORIAS.map((valor, i) => el('label', { class: 'segmentado__opcion' },
+        el('input', {
+          type: 'radio', name: 'categoria', value: valor, class: 'segmentado__radio', id: i === 0 ? 'campo-categoria' : null,
+        }),
+        el('span', { text: valor })))),
+    el('p', { class: 'campo__error', id: 'error-categoria', hidden: true }));
   const notas = control('textarea', 'notas', { rows: 2, maxlength: NOTAS_MAX, placeholder: 'Añade cualquier detalle útil…' });
+  // Notas plegadas tras "Añadir notas (opcional)" (design.md §6).
+  const zonaNotas = campo('notas', 'Notas', notas, { opcional: true, id: 'campo-notas-zona' });
+  const botonNotas = el('button', {
+    type: 'button', class: 'campo-plegado', 'aria-expanded': 'false', 'aria-controls': zonaNotas.id,
+  }, icono(ICONOS.mas), el('span', {}, 'Añadir notas', el('span', { class: 'campo__opcional', text: ' (opcional)' })));
 
   const restar = el('button', { type: 'button', class: 'cantidad__boton', 'data-accion': 'restar', 'aria-label': 'Restar uno', text: '−' });
   const sumar = el('button', { type: 'button', class: 'cantidad__boton', 'data-accion': 'sumar', 'aria-label': 'Sumar uno', text: '+' });
 
-  // En la fila fija, "Cancelar" a la izquierda y "Guardar" a la derecha (orden en el CSS).
+  // En la fila fija, solo "Guardar", a todo el ancho: se vuelve sin guardar con la flecha.
   const guardar = el('button', { type: 'submit', class: 'btn btn--primario btn--bloque formulario__guardar', text: 'Guardar' });
-  const cancelar = el('button', { type: 'button', class: 'btn btn--secundario btn--bloque formulario__cancelar', text: 'Cancelar' });
   const aviso = el('p', { class: 'formulario__aviso', role: 'alert', hidden: true });
 
-  const { zona: zonaFoto, pintada } = zonaDeFoto(hrefFoto, foto, { imagen, obtenerFoto: leerFoto });
+  const miniatura = miniaturaDeFoto(hrefFoto, { obtenerFoto: leerFoto });
+  const pintada = miniatura.repintar(foto, imagen);
 
   const form = el('form', { class: 'formulario', novalidate: true },
-    zonaFoto,
-    campo('nombre', 'Nombre', nombre, { obligatorio: true }),
+    el('div', { class: 'formulario__cabeza' },
+      miniatura.zona,
+      campo('nombre', 'Nombre', nombre, { obligatorio: true })),
     campo('fechaCompra', 'Fecha de compra', el('div', { class: 'campo__fila' }, fechaCompra, quitarFecha), { opcional: true }),
-    campo('fechaCaducidad', 'Fecha de caducidad', fechaCaducidad, { obligatorio: true }),
+    campo('fechaCaducidad', 'Fecha de caducidad', [fechaCaducidad, el('div', { class: 'plazos' }, plazos)],
+      { obligatorio: true, ayuda: ayudaCaducidad }),
+    ubicacion,
     campo('cantidad', 'Cantidad', el('div', { class: 'cantidad' },
       el('div', { class: 'cantidad__grupo' }, restar, cantidad, sumar), unidad)),
-    campo('categoria', 'Categoría', categoria),
-    campo('notas', 'Notas', notas, { opcional: true }),
-    // Guardar y Cancelar quedan fijos abajo. Eliminar es la papelera de la cabecera
+    botonNotas,
+    zonaNotas,
+    // Guardar queda fijo abajo. Eliminar es la papelera de la cabecera
     // (`accionCabecera`), para que la edición quepa sin scroll.
-    el('div', { class: 'formulario__acciones' }, aviso, guardar, cancelar),
+    el('div', { class: 'formulario__acciones' }, aviso, guardar),
   );
 
-  const controles = { nombre, fechaCompra, fechaCaducidad, cantidad, unidad, categoria, notas };
+  // La categoría son radios: su RadioNodeList tiene `.value` de lectura y escritura, así
+  // que se trata como cualquier otro control (design.md §5).
+  const controles = { nombre, fechaCompra, fechaCaducidad, cantidad, unidad, categoria: form.elements.categoria, notas };
   for (const [clave, c] of Object.entries(controles)) c.value = valores[clave];
 
-  return { form, controles, botones: { restar, sumar, quitarFecha, guardar, cancelar }, aviso, zonaFoto, pintada };
+  return {
+    form,
+    controles,
+    botones: { restar, sumar, quitarFecha, guardar },
+    plazos,
+    ayudaCaducidad,
+    notasPlegadas: { boton: botonNotas, zona: zonaNotas },
+    aviso,
+    miniatura,
+    pintada,
+  };
 }
 
 // Orden de los campos en pantalla (para enfocar el primero con error). La unidad
 // comparte campo con la cantidad.
-const ORDEN_CAMPOS = ['nombre', 'fechaCompra', 'fechaCaducidad', 'cantidad', 'categoria', 'notas'];
+const ORDEN_CAMPOS = ['nombre', 'fechaCompra', 'fechaCaducidad', 'categoria', 'cantidad', 'notas'];
 const CAMPO_DE = { unidad: 'cantidad' };
+// Lo que describe siempre a un control, haya error o no.
+const DESCRIPCION_BASE = Object.freeze({ fechaCaducidad: 'ayuda-fechaCaducidad' });
 const CONTROL_DE = { cantidad: 'cantidad' };
 
 function leerValores(controles) {
   return Object.fromEntries(Object.entries(controles).map(([clave, c]) => [clave, c.value]));
+}
+
+// aria-describedby de un control sin error (la ayuda de la fecha) y con él (más el error).
+function describirControl(c, campo, conError) {
+  const ids = [DESCRIPCION_BASE[campo], conError && `error-${campo}`].filter(Boolean);
+  if (ids.length) c.setAttribute('aria-describedby', ids.join(' '));
+  else c.removeAttribute('aria-describedby');
 }
 
 function limpiarError(form, controles, campo) {
@@ -195,9 +297,16 @@ function limpiarError(form, controles, campo) {
     error.hidden = true;
     error.textContent = '';
   }
-  const c = controles[CONTROL_DE[campo] ?? campo];
-  c?.removeAttribute('aria-invalid');
-  c?.removeAttribute('aria-describedby');
+  for (const c of elementosDe(controles[CONTROL_DE[campo] ?? campo])) {
+    c.removeAttribute('aria-invalid');
+    describirControl(c, campo, false);
+  }
+}
+
+// Elementos de un control: uno, o los radios de "Dónde lo guardas".
+function elementosDe(control) {
+  if (!control) return [];
+  return control instanceof RadioNodeList ? [...control] : [control];
 }
 
 // Pinta los errores de validación junto a cada campo y enfoca el primero.
@@ -217,12 +326,13 @@ function mostrarErrores(form, controles, campos, aviso) {
     const error = form.querySelector(`#error-${campo}`);
     error.textContent = mensaje;
     error.hidden = false;
-    const c = controles[CONTROL_DE[campo] ?? campo];
-    c.setAttribute('aria-invalid', 'true');
-    c.setAttribute('aria-describedby', `error-${campo}`);
+    for (const c of elementosDe(controles[CONTROL_DE[campo] ?? campo])) {
+      c.setAttribute('aria-invalid', 'true');
+      describirControl(c, campo, true);
+    }
   }
   const primero = ORDEN_CAMPOS.find((campo) => porCampo[campo]);
-  if (primero) controles[CONTROL_DE[primero] ?? primero].focus();
+  if (primero) elementosDe(controles[CONTROL_DE[primero] ?? primero])[0]?.focus();
 }
 
 // Crea la pantalla. Sin `id` es Nuevo producto; con `id`, Editar producto.
@@ -253,6 +363,8 @@ export function crearPantallaFormulario({
   let fotoActual = SIN_FOTO;
   // Blob de una foto real elegida en Elegir foto y aún no guardada (design.md §4).
   let imagenActual = null;
+  // true si la foto actual la eligió el usuario o es la guardada del producto (design.md §2).
+  let fotoElegida = false;
   let estadoInicial = '';
 
   function pintarEstado(titulo, accion) {
@@ -287,6 +399,9 @@ export function crearPantallaFormulario({
     descartarBorrador(clave);
     fotoActual = borrador?.foto ?? fotoGuardada;
     imagenActual = borrador?.foto ? (borrador.imagen ?? null) : null;
+    // Si la foto la eligió el usuario (o es la que ya tenía el producto), el nombre no la
+    // cambia (design.md §2). Un borrador con foto y sin la marca viene de Elegir foto.
+    fotoElegida = borrador?.fotoElegida ?? (borrador?.foto ? true : fotoGuardada.tipo !== 'ninguna');
     const partes = construirFormulario(valores, {
       edicion, hrefFoto, foto: fotoActual, imagen: imagenActual, obtenerFoto: almacen.obtenerFoto,
     });
@@ -296,18 +411,37 @@ export function crearPantallaFormulario({
     aplicarValores(partes.controles, borrador?.valores);
     activarCantidad(partes.controles, partes.botones);
     activarQuitarFecha(partes.controles, partes.botones);
+    activarPlazos(partes.controles, partes, hoy);
+    activarNotas(partes.controles, partes.notasPlegadas);
     activarGuardado(partes);
-    activarCancelar(partes);
+    prepararVolver(partes);
     avisoActual = partes.aviso;
+    activarSugerencia(partes);
     // Ir a Elegir foto guarda lo escrito para recuperarlo al volver (design.md §7).
-    partes.zonaFoto.addEventListener('click', () => guardarBorrador(clave, {
+    partes.miniatura.zona.addEventListener('click', () => guardarBorrador(clave, {
       valores: leerValores(partes.controles),
       foto: fotoActual,
+      fotoElegida,
       ...(imagenActual && { imagen: imagenActual }),
     }));
     elemento.replaceChildren(partes.form);
     if (accionCabecera) accionCabecera.hidden = false;
     await partes.pintada;
+  }
+
+  // Foto sugerida por el nombre (product-form, "Foto sugerida por el nombre"): mientras la
+  // foto no la haya elegido el usuario, cada cambio del nombre pone la ilustración que
+  // sugiere, o ninguna. Nunca toca una foto real.
+  function activarSugerencia({ controles, miniatura }) {
+    controles.nombre.addEventListener('input', () => {
+      if (fotoElegida || fotoActual.tipo === 'real') return;
+      const sugerida = sugerirFoto(controles.nombre.value);
+      const nueva = sugerida ? { tipo: 'predeterminada', valor: sugerida.id } : SIN_FOTO;
+      if (nueva.tipo === fotoActual.tipo && nueva.valor === fotoActual.valor) return;
+      fotoActual = nueva;
+      imagenActual = null;
+      miniatura.repintar(fotoActual);
+    });
   }
 
   function aplicarValores(controles, valores = {}) {
@@ -320,22 +454,28 @@ export function crearPantallaFormulario({
     }
   }
 
-  function activarCancelar({ controles, botones }) {
-    const hayCambios = () => JSON.stringify({ valores: leerValores(controles), foto: fotoActual }) !== estadoInicial;
+  // Lo que la flecha de volver de la cabecera pregunta antes de salir (product-form,
+  // "Volver sin guardar"; design.md §7): con cambios, confirma "¿Descartar los cambios?".
+  // Devuelve true si se puede salir; ui.js es quien vuelve. Sin formulario cargado (error
+  // o producto inexistente) no hay nada que perder.
+  let hayCambios = () => false;
 
-    botones.cancelar.addEventListener('click', async () => {
-      if (hayCambios()) {
-        const descartar = await confirmar({
-          titulo: '¿Descartar los cambios?',
-          mensaje: 'Lo que has escrito no se guardará.',
-          aceptar: 'Descartar',
-          cancelar: 'Seguir editando',
-        });
-        if (!descartar) return;
-      }
-      descartarBorrador(clave);
-      navegacion.volver();
-    });
+  function prepararVolver({ controles }) {
+    hayCambios = () => JSON.stringify({ valores: leerValores(controles), foto: fotoActual }) !== estadoInicial;
+  }
+
+  async function antesDeVolver() {
+    if (hayCambios()) {
+      const descartar = await confirmar({
+        titulo: '¿Descartar los cambios?',
+        mensaje: 'Lo que has escrito no se guardará.',
+        aceptar: 'Descartar',
+        cancelar: 'Seguir editando',
+      });
+      if (!descartar) return false;
+    }
+    descartarBorrador(clave);
+    return true;
   }
 
   // Papelera de la cabecera (product-form, "Eliminar desde la edición"). Se crea y se
@@ -425,5 +565,6 @@ export function crearPantallaFormulario({
   }
 
   // `accionCabecera`: la papelera que ui.js pone en la cabecera (null en el alta).
-  return { elemento, cargado: cargar(), accionCabecera };
+  // `antesDeVolver`: lo llama la flecha de volver de la cabecera antes de salir.
+  return { elemento, cargado: cargar(), accionCabecera, antesDeVolver };
 }

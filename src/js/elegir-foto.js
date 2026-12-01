@@ -1,5 +1,5 @@
-// Pantalla Elegir foto: cuadrícula de fotos predeterminadas con buscador, "Hacer foto",
-// "Elegir de la galería" y "Sin foto". Spec: openspec/specs/product-photos. No importa
+// Pantalla Elegir foto: "Hacer foto" y "Galería" arriba, buscador y cuadrícula de fotos
+// predeterminadas que empieza por "Sin foto". Spec: openspec/specs/product-photos. No importa
 // ui.js, auth.js ni config.js, para poder probarse sin config.local.js
 // (tests/navegador/elegir-foto.test.js).
 
@@ -17,17 +17,23 @@ const SIN_FOTO = Object.freeze({ tipo: 'ninguna', valor: null });
 // (design.md §3 y §5 de ui-detalle-y-fotos; §4 de fotos-reales). `comprimir` se sustituye
 // en las pruebas. Devuelve { elemento, cargado } como las demás pantallas.
 export function crearPantallaElegirFoto({ para, navegacion = { volver }, comprimir = comprimirFoto } = {}) {
-  const actual = leerBorrador(para)?.foto;
+  const borrador = leerBorrador(para);
+  const actual = borrador?.foto;
   const seleccionada = actual?.tipo === 'predeterminada' ? actual.valor : null;
+  // "Sin foto" solo se marca si el usuario la eligió: un alta recién abierta tampoco tiene
+  // foto, pero no ha elegido nada (product-photos, "Pantalla Elegir foto").
+  const sinFotoMarcada = actual?.tipo === 'ninguna' && borrador?.fotoElegida === true;
   // Mientras se vuelve o se prepara una foto se ignoran los demás toques: un doble toque
   // no debe asignar dos fotos ni volver dos veces (la segunda saldría del formulario).
   let ocupada = false;
 
-  // Deja la foto en el borrador y vuelve. `imagen` es el Blob de una foto real aún no
-  // guardada; con una predeterminada o "Sin foto" se quita la de antes.
+  // Deja la foto en el borrador, marcada como elegida a mano (el nombre ya no la cambia),
+  // y vuelve. `imagen` es el Blob de una foto real aún no guardada; con una predeterminada
+  // o "Sin foto" se quita la de antes.
   function asignar(foto, imagen = null) {
     const { imagen: _anterior, ...resto } = leerBorrador(para) ?? {};
-    guardarBorrador(para, imagen ? { ...resto, foto, imagen } : { ...resto, foto });
+    const elegida = { ...resto, foto, fotoElegida: true };
+    guardarBorrador(para, imagen ? { ...elegida, imagen } : elegida);
     navegacion.volver();
   }
 
@@ -82,19 +88,35 @@ export function crearPantallaElegirFoto({ para, navegacion = { volver }, comprim
     if (!ocupada) entrada.click();
   };
 
-  const casillas = new Map(FOTOS_PREDETERMINADAS.map(({ id, nombre }) => {
-    const marcada = id === seleccionada;
-    const boton = el('button', {
+  // Una casilla de la cuadrícula: la imagen (o un icono), el nombre y la marca si es la actual.
+  function casilla({ imagen, nombre, marcada, clase = '', alElegir }) {
+    return el('li', {}, el('button', {
       type: 'button',
-      class: `foto${marcada ? ' foto--seleccionada' : ''}`,
+      class: `foto${clase}${marcada ? ' foto--seleccionada' : ''}`,
       'aria-pressed': String(marcada),
-      onClick: () => elegir({ tipo: 'predeterminada', valor: id }),
+      onClick: alElegir,
     },
-    el('img', { src: urlFoto(id), alt: '', width: 64, height: 64, class: 'foto__imagen' }),
+    imagen,
     el('span', { class: 'foto__nombre', text: nombre }),
-    marcada && el('span', { class: 'foto__check' }, icono(ICONOS.check)));
-    return [id, el('li', {}, boton)];
-  }));
+    marcada && el('span', { class: 'foto__check' }, icono(ICONOS.check))));
+  }
+
+  // "Sin foto" es la primera casilla y no se filtra con el buscador. Lleva el icono genérico
+  // que el Listado y el Detalle muestran para un producto sin foto.
+  const casillaSinFoto = casilla({
+    imagen: el('span', { class: 'foto__icono' }, icono(ICONOS.producto)),
+    nombre: 'Sin foto',
+    marcada: sinFotoMarcada,
+    clase: ' foto--ninguna',
+    alElegir: () => elegir({ ...SIN_FOTO }),
+  });
+
+  const casillas = new Map(FOTOS_PREDETERMINADAS.map(({ id, nombre }) => [id, casilla({
+    imagen: el('img', { src: urlFoto(id), alt: '', width: 56, height: 56, class: 'foto__imagen' }),
+    nombre,
+    marcada: id === seleccionada,
+    alElegir: () => elegir({ tipo: 'predeterminada', valor: id }),
+  })]));
 
   const sinResultados = el('p', { class: 'fotos__vacio', text: 'No hay fotos que coincidan', hidden: true });
   const buscador = el('input', {
@@ -111,24 +133,25 @@ export function crearPantallaElegirFoto({ para, navegacion = { volver }, comprim
     sinResultados.hidden = coinciden.size > 0;
   });
 
+  // De arriba abajo: "Hacer foto" y "Galería" en una fila (con el aviso "Preparando foto…"
+  // justo debajo, donde se acaba de tocar), el buscador y la cuadrícula de 4 columnas.
   const elemento = el('section', { class: 'elegir-foto' },
-    el('label', { class: 'buscador' }, icono(ICONOS.buscar), buscador),
-    el('ul', { class: 'fotos' }, [...casillas.values()]),
-    sinResultados,
-    el('div', { class: 'fotos__acciones' },
-      estado,
+    el('div', { class: 'fotos__fuentes' },
       el('button', { type: 'button', class: 'btn btn--primario btn--bloque', onClick: abrir(camara) },
         icono(ICONOS.camara), el('span', { text: 'Hacer foto' })),
       el('button', {
         type: 'button',
         class: 'btn btn--secundario btn--bloque',
-        onClick: () => elegir({ ...SIN_FOTO }),
-      }, el('span', { text: 'Sin foto' })),
-      el('button', { type: 'button', class: 'btn btn--secundario btn--bloque fotos__galeria', onClick: abrir(galeria) },
-        icono(ICONOS.imagen), el('span', { text: 'Elegir de la galería' })),
+        'aria-label': 'Elegir de la galería',
+        onClick: abrir(galeria),
+      }, icono(ICONOS.imagen), el('span', { text: 'Galería' })),
       camara,
       galeria,
     ),
+    estado,
+    el('label', { class: 'buscador' }, icono(ICONOS.buscar), buscador),
+    el('ul', { class: 'fotos' }, casillaSinFoto, [...casillas.values()]),
+    sinResultados,
   );
 
   return { elemento, cargado: Promise.resolve() };

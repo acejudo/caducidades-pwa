@@ -43,11 +43,15 @@ async function montar(para = 'nuevo') {
 }
 
 const casillas = (raiz) => [...raiz.querySelectorAll('.fotos > li')];
-const visibles = (raiz) => casillas(raiz).filter((li) => !li.hidden);
+const casillaSinFoto = (raiz) => casillas(raiz).find((li) => li.querySelector('.foto--ninguna')) ?? null;
+// Casillas del catálogo visibles (sin contar "Sin foto", que no se filtra).
+const visibles = (raiz) => casillas(raiz).filter((li) => !li.hidden && li !== casillaSinFoto(raiz));
 const nombreDe = (li) => li.textContent.trim();
 const casilla = (raiz, nombre) => casillas(raiz).find((li) => nombreDe(li) === nombre);
 const botonDe = (raiz, nombre) => casilla(raiz, nombre)?.querySelector('button');
-const boton = (raiz, texto) => [...raiz.querySelectorAll('button')].find((b) => b.textContent.includes(texto)) ?? null;
+// Por su texto o por su nombre accesible ("Galería" se llama "Elegir de la galería").
+const boton = (raiz, texto) => [...raiz.querySelectorAll('button')]
+  .find((b) => b.textContent.includes(texto) || b.getAttribute('aria-label') === texto) ?? null;
 const conFoto = (valor) => ({ tipo: 'predeterminada', valor });
 function buscar(raiz, texto) {
   const campo = raiz.querySelector('input[type="search"]');
@@ -66,9 +70,10 @@ antesDeCada(async () => {
 prueba('Cuadrícula completa', async () => {
   const raiz = await montar();
   const nombres = casillas(raiz).map(nombreDe);
-  igualProfundo(nombres, fotos.FOTOS_PREDETERMINADAS.map((f) => f.nombre));
+  igualProfundo(nombres, ['Sin foto', ...fotos.FOTOS_PREDETERMINADAS.map((f) => f.nombre)], '"Sin foto" la primera');
   igual(nombres.at(-1), 'Genérico');
-  for (const li of casillas(raiz)) {
+  verdadero(casillas(raiz)[0].querySelector('button.foto--ninguna svg'), '"Sin foto" con su icono');
+  for (const li of casillas(raiz).slice(1)) {
     const img = li.querySelector('img');
     verdadero(img?.getAttribute('src')?.endsWith('.svg'), `${nombreDe(li)} sin imagen`);
     igual(img.getAttribute('alt'), '', 'imagen decorativa: el nombre va escrito');
@@ -90,11 +95,68 @@ prueba('Foto actual marcada', async () => {
   igualProfundo(borradores.leerBorrador('nuevo')?.valores, { nombre: 'Queso curado' }, 'leer no borra el borrador');
 });
 
+prueba('"Sin foto" marcada solo si se eligió', async () => {
+  borradores.guardarBorrador('nuevo', { foto: { tipo: 'ninguna', valor: null }, fotoElegida: true });
+  let raiz = await montar();
+  const marcadas = () => [...raiz.querySelectorAll('[aria-pressed="true"]')];
+  igualProfundo(marcadas(), [casillaSinFoto(raiz).querySelector('button')], 'marcada si el usuario la eligió');
+  verdadero(casillaSinFoto(raiz).querySelector('.foto--seleccionada, .foto__check'), 'con la marca visual');
+  borradores.guardarBorrador('nuevo', { foto: { tipo: 'ninguna', valor: null }, fotoElegida: false });
+  raiz = await montar();
+  igual(marcadas().length, 0, 'sin elegir, ninguna marcada');
+});
+
+prueba('Botones arriba', async () => {
+  const raiz = await montar();
+  const hacer = boton(raiz, 'Hacer foto');
+  const galeria = boton(raiz, 'Elegir de la galería');
+  const buscador = raiz.querySelector('input[type="search"]');
+  verdadero(hacer && galeria, 'faltan los botones');
+  igual(galeria.textContent.trim(), 'Galería');
+  igual(galeria.getAttribute('aria-label'), 'Elegir de la galería');
+  for (const b of [hacer, galeria]) {
+    verdadero(b.compareDocumentPosition(buscador) & Node.DOCUMENT_POSITION_FOLLOWING, `${b.textContent.trim()} antes del buscador`);
+  }
+  try {
+    const movil = await montarEnMovil();
+    const cajaHacer = boton(movil, 'Hacer foto').getBoundingClientRect();
+    const cajaGaleria = boton(movil, 'Elegir de la galería').getBoundingClientRect();
+    verdadero(Math.abs(cajaHacer.top - cajaGaleria.top) <= 1, 'en la misma fila');
+    verdadero(cajaGaleria.left > cajaHacer.left, '"Galería" a la derecha');
+    verdadero(cajaHacer.bottom <= movil.querySelector('input[type="search"]').getBoundingClientRect().top, 'por encima del buscador');
+  } finally {
+    zonaMovil.replaceChildren();
+  }
+});
+
+prueba('cuatro casillas por fila a 390 px', async () => {
+  try {
+    const raiz = await montarEnMovil();
+    const tops = casillas(raiz).slice(0, 5).map((li) => Math.round(li.getBoundingClientRect().top));
+    verdadero(tops.slice(0, 4).every((t) => Math.abs(t - tops[0]) <= 1), `las cuatro primeras en una fila: ${tops.join(', ')}`);
+    verdadero(tops[4] > tops[0] + 1, 'la quinta en la fila siguiente');
+    for (const li of casillas(raiz)) {
+      verdadero(li.getBoundingClientRect().height >= 88, `${nombreDe(li)} mide ${Math.round(li.getBoundingClientRect().height)} px de alto`);
+    }
+  } finally {
+    zonaMovil.replaceChildren();
+  }
+});
+
+prueba('Sin foto con búsqueda vacía', async () => {
+  const raiz = await montar();
+  buscar(raiz, 'zzz');
+  verdadero(textoVisible(raiz, 'No hay fotos que coincidan'), 'falta el mensaje');
+  igual(casillaSinFoto(raiz)?.hidden, false, '"Sin foto" sigue visible');
+  casillaSinFoto(raiz).querySelector('button').click();
+  igualProfundo(borradores.leerBorrador('nuevo')?.foto, { tipo: 'ninguna', valor: null });
+});
+
 prueba('Elegir desde Nuevo producto', async () => {
   borradores.guardarBorrador('nuevo', { valores: { nombre: 'Pollo' }, foto: { tipo: 'ninguna', valor: null } });
   const raiz = await montar();
   botonDe(raiz, 'Pollo').click();
-  igualProfundo(borradores.leerBorrador('nuevo'), { valores: { nombre: 'Pollo' }, foto: conFoto('pollo') });
+  igualProfundo(borradores.leerBorrador('nuevo'), { valores: { nombre: 'Pollo' }, foto: conFoto('pollo'), fotoElegida: true });
   igualProfundo(navegaciones, [['volver']]);
 });
 
@@ -113,7 +175,7 @@ prueba('Elegir desde la edición', async () => {
 prueba('Entrada directa por URL', async () => {
   const raiz = await montar();
   botonDe(raiz, 'Pan').click();
-  igualProfundo(borradores.leerBorrador('nuevo'), { foto: conFoto('pan') });
+  igualProfundo(borradores.leerBorrador('nuevo'), { foto: conFoto('pan'), fotoElegida: true });
   igualProfundo(navegaciones, [['volver']]);
 });
 
@@ -121,7 +183,7 @@ prueba('Quitar la foto', async () => {
   borradores.guardarBorrador('nuevo', { valores: { nombre: 'Leche' }, foto: conFoto('leche') });
   const raiz = await montar();
   boton(raiz, 'Sin foto').click();
-  igualProfundo(borradores.leerBorrador('nuevo'), { valores: { nombre: 'Leche' }, foto: { tipo: 'ninguna', valor: null } });
+  igualProfundo(borradores.leerBorrador('nuevo'), { valores: { nombre: 'Leche' }, foto: { tipo: 'ninguna', valor: null }, fotoElegida: true });
   igualProfundo(navegaciones, [['volver']]);
 });
 
@@ -138,7 +200,7 @@ prueba('Buscar parte del nombre', async () => {
   verdadero(nombres.includes('Leche'), 'falta Leche');
   verdadero(!nombres.includes('Pan'), 'sobra Pan');
   buscar(raiz, '');
-  igual(visibles(raiz).length, casillas(raiz).length, 'vacío muestra todas');
+  igual(visibles(raiz).length, fotos.FOTOS_PREDETERMINADAS.length, 'vacío muestra todas');
 });
 
 prueba('Sin coincidencias', async () => {
@@ -146,7 +208,7 @@ prueba('Sin coincidencias', async () => {
   const mensaje = () => [...raiz.querySelectorAll('p')].find((p) => p.textContent.includes('No hay fotos que coincidan'));
   verdadero(!mensaje() || mensaje().hidden, 'sin mensaje al principio');
   buscar(raiz, 'zzz');
-  igual(visibles(raiz).length, 0);
+  igual(visibles(raiz).length, 0, 'ninguna foto del catálogo');
   verdadero(mensaje() && !mensaje().hidden, 'falta el mensaje');
   verdadero(boton(raiz, 'Sin foto') && !boton(raiz, 'Sin foto').hidden, '"Sin foto" sigue visible');
   buscar(raiz, 'pan');
@@ -264,6 +326,7 @@ prueba('Doble elección', async () => {
   await esperar(() => textoVisible(raiz, 'Preparando foto…'), 'falta "Preparando foto…"');
   botonDe(raiz, 'Queso').click();
   boton(raiz, 'Sin foto').click();
+  boton(raiz, 'Hacer foto').click();
   igual(navegaciones.length, 0, 'no vuelve mientras se prepara');
   terminar();
   await esperar(() => navegaciones.length > 0, 'no volvió al formulario');
@@ -281,14 +344,14 @@ prueba('elegir una predeterminada tras una foto real quita la imagen del borrado
   borradores.guardarBorrador('nuevo', { valores: { nombre: 'Pan' }, foto: fotoReal(), imagen: BLOB_REAL });
   const raiz = await montar();
   botonDe(raiz, 'Pan').click();
-  igualProfundo(borradores.leerBorrador('nuevo'), { valores: { nombre: 'Pan' }, foto: conFoto('pan') });
+  igualProfundo(borradores.leerBorrador('nuevo'), { valores: { nombre: 'Pan' }, foto: conFoto('pan'), fotoElegida: true });
 });
 
 prueba('"Sin foto" tras una foto real quita la imagen del borrador', async () => {
   borradores.guardarBorrador('nuevo', { foto: fotoReal(), imagen: BLOB_REAL });
   const raiz = await montar();
   boton(raiz, 'Sin foto').click();
-  igualProfundo(borradores.leerBorrador('nuevo'), { foto: { tipo: 'ninguna', valor: null } });
+  igualProfundo(borradores.leerBorrador('nuevo'), { foto: { tipo: 'ninguna', valor: null }, fotoElegida: true });
 });
 
 prueba('Elegir foto no deja texto suelto', async () => {
@@ -298,3 +361,54 @@ prueba('Elegir foto no deja texto suelto', async () => {
   }
   verdadero(!/\b(false|null|undefined)\b/.test(raiz.textContent), 'texto false/null/undefined');
 });
+
+// ---------- Foto elegida a mano (rediseno-alta-y-foto) ----------
+
+prueba('elegir cualquier opción marca la foto como elegida a mano', async () => {
+  for (const elegir of [
+    (raiz) => botonDe(raiz, 'Queso').click(),
+    (raiz) => boton(raiz, 'Sin foto').click(),
+  ]) {
+    borradores.guardarBorrador('nuevo', { foto: conFoto('pollo'), fotoElegida: false });
+    elegir(await montar());
+    igual(borradores.leerBorrador('nuevo')?.fotoElegida, true);
+  }
+  borradores.guardarBorrador('nuevo', { foto: conFoto('pollo'), fotoElegida: false });
+  navegaciones = [];
+  const raiz = await montar();
+  elegirArchivo(entradaGaleria(raiz), [imagen()]);
+  await esperar(() => navegaciones.length > 0, 'no volvió al formulario');
+  igual(borradores.leerBorrador('nuevo')?.fotoElegida, true, 'también una foto real');
+});
+
+prueba('volver sin elegir conserva la preferencia', async () => {
+  borradores.guardarBorrador('nuevo', { foto: conFoto('pollo'), fotoElegida: false });
+  await montar();
+  igual(borradores.leerBorrador('nuevo')?.fotoElegida, false);
+});
+
+// ---------- Medidas con los estilos de la app ----------
+
+async function cargarEstilos() {
+  if (document.querySelector('link[data-estilos-app]')) return;
+  const enlace = document.createElement('link');
+  enlace.rel = 'stylesheet';
+  enlace.href = '../../src/css/styles.css';
+  enlace.dataset.estilosApp = '';
+  const cargado = new Promise((resolver, rechazar) => { enlace.onload = resolver; enlace.onerror = rechazar; });
+  document.head.append(enlace);
+  await cargado;
+}
+
+// Ancho útil del móvil: 390 px menos el margen lateral de la app (16 px a cada lado).
+const zonaMovil = document.createElement('div');
+zonaMovil.style.cssText = 'position:absolute; left:-10000px; top:0; width:390px; padding:0 16px; box-sizing:border-box;';
+document.body.append(zonaMovil);
+
+async function montarEnMovil(para = 'nuevo') {
+  await cargarEstilos();
+  const pantalla = elegirFoto.crearPantallaElegirFoto({ para, navegacion: { volver: () => navegaciones.push(['volver']) } });
+  zonaMovil.replaceChildren(pantalla.elemento);
+  await pantalla.cargado;
+  return pantalla.elemento;
+}

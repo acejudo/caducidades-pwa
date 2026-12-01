@@ -195,6 +195,17 @@ export function diasRestantes(fechaCaducidad, hoy = new Date()) {
   return Math.round((caducidad - hoyUTC) / MS_POR_DIA);
 }
 
+// Fecha YYYY-MM-DD que resulta de sumar a `fecha` (YYYY-MM-DD) un plazo de PLAZOS:
+// { dias } en días naturales, o { meses } al mismo día del mes que toque o, si no
+// existe, a su último día (31 ene + 1 mes → 28 o 29 feb). Con días UTC, como
+// diasRestantes, para que no influya el horario de verano.
+export function sumarPlazo(fecha, { dias = 0, meses = 0 } = {}) {
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const ultimoDia = new Date(Date.UTC(anio, mes + meses, 0)).getUTCDate();
+  const resultado = new Date(Date.UTC(anio, mes - 1 + meses, Math.min(dia, ultimoDia) + dias));
+  return resultado.toISOString().slice(0, 10);
+}
+
 // 'rojo' | 'naranja' | 'verde', igual que las clases CSS urgencia--*.
 export function nivelUrgencia(dias) {
   if (dias <= URGENCIA.rojoMaxDias) return 'rojo';

@@ -26,3 +26,13 @@ test('cantidad máxima (validacion-datos-drive)', () => {
 test('tope del listado de fotos (validacion-datos-drive)', () => {
   assert.equal(constantes.FOTOS_LISTADO_MAX, constantes.PRODUCTOS_MAX);
 });
+
+test('plazos rápidos de caducidad (rediseno-alta-y-foto)', () => {
+  assert.deepEqual(constantes.PLAZOS?.map((plazo) => ({ ...plazo })), [
+    { texto: '+3 días', dias: 3 },
+    { texto: '+1 semana', dias: 7 },
+    { texto: '+2 semanas', dias: 14 },
+    { texto: '+1 mes', meses: 1 },
+  ]);
+  assert.ok(Object.isFrozen(constantes.PLAZOS));
+});

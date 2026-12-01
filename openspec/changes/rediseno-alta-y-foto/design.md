@@ -48,11 +48,10 @@ Estado actual del código:
 
 ### 3. Miniatura junto al nombre
 - La primera fila del formulario es `.formulario__cabeza`, en flex: la miniatura a la izquierda y el campo Nombre a la derecha.
-- La miniatura es un `<a href={hrefFoto} class="miniatura-foto" aria-label="Cambiar foto">` de 72×72. Contiene la imagen, pintada con `pintarFoto` (o la cámara si no hay foto) y una insignia circular con `ICONOS.camara` (`aria-hidden`).
-- Sin foto, el `aria-label` es "Elegir foto".
+- La miniatura es un `<a href={hrefFoto} class="miniatura-foto">` de 72×72. Contiene la imagen, pintada con `pintarFoto` (o la cámara si no hay foto) y una insignia circular con `ICONOS.camara` (`aria-hidden`), que no se ve sin foto.
+- Como solo contiene imágenes, su nombre accesible va en el `aria-label` e incluye el nombre de la foto, para no perder esa información con los lectores de pantalla: "Elegir foto" sin foto, "Cambiar foto: Leche" o "Cambiar foto: tu foto" con ella. (Un texto oculto dentro del enlace no serviría: un `aria-label` lo sustituye.)
 - Desaparecen "Toca para elegir foto", "Predeterminada, cámara o galería", "Toca para cambiar" y el nombre de la foto.
-- Un `<span class="visualmente-oculto">` dentro del enlace dice el nombre de la foto ("Foto: Leche", "Foto: tu foto"), para no perder esa información con los lectores de pantalla.
-- `zonaDeFoto` se reescribe como `miniaturaDeFoto`, que devuelve `{ zona, pintada, repintar(foto, imagen) }`. Así la sugerencia la cambia sin reconstruir el formulario.
+- `zonaDeFoto` se reescribe como `miniaturaDeFoto`, que devuelve `{ zona, repintar(foto, imagen) }`; `repintar` devuelve la promesa de la foto pintada. Así la sugerencia la cambia sin reconstruir el formulario.
 
 ### 4. Plazos rápidos
 - `PLAZOS` en `constantes.js`: `[{ texto: '+3 días', dias: 3 }, { texto: '+1 semana', dias: 7 }, { texto: '+2 semanas', dias: 14 }, { texto: '+1 mes', meses: 1 }]`.
@@ -81,10 +80,11 @@ Estado actual del código:
 - **Cambio en `ui.js`:** el resultado de `render` admite `antesDeVolver`, una función `async () => boolean`.
   - La flecha de la cabecera la llama, si la hay, y solo llama a `volver()` si devuelve `true`.
   - Si no la hay, todo sigue igual.
+  - Hoy `pantallas.nuevo` devuelve solo `.elemento` y `pantallas.editar` solo `{ elemento, accionCabecera }`: las dos pasan a devolver también `antesDeVolver`, y `mostrar` lo recoge junto a `accionCabecera` para dárselo a la flecha. Sin esto, la flecha nunca lo recibiría.
 - **En el formulario:**
   - `activarCancelar` pasa a ser `prepararVolver`, que devuelve `antesDeVolver`.
   - Si no hay cambios, descarta el borrador y devuelve `true`.
-  - Si hay cambios, abre `confirmar` ("¿Descartar los cambios?", "Descartar" / "Seguir editando"). Si se confirma, descarta el borrador y devuelve `true`; si no, devuelve `false` y el foco vuelve a la flecha.
+  - Si hay cambios, abre `confirmar` ("¿Descartar los cambios?", "Descartar" / "Seguir editando"). Si se confirma, descarta el borrador y devuelve `true`; si no, devuelve `false` y `ui.js` devuelve el foco a la flecha (un toque no siempre la enfoca, así que el diálogo no basta).
 - La pantalla devuelve `{ elemento, cargado, accionCabecera, antesDeVolver }`.
 - **El botón Atrás del sistema** (`popstate`) no se intercepta, como hasta ahora con "Cancelar". En ese caso, el borrador se queda en memoria hasta que se vuelve a abrir ese formulario. Es el mismo comportamiento de hoy al ir a Elegir foto.
 - **Botones:** se borra el botón "Cancelar" y `.formulario__acciones` contiene solo el aviso y "Guardar", a todo el ancho.
@@ -100,10 +100,11 @@ Estado actual del código:
 ### 9. Elegir foto
 - **Orden:**
   - fila `.fotos__fuentes` con "Hacer foto" (con `ICONOS.camara`) y "Galería" (con `ICONOS.imagen`, `aria-label` "Elegir de la galería"), de ancho mitad y mitad;
+  - el estado "Preparando foto…" (o el error), justo debajo de esos botones, que es donde se acaba de tocar: al final de una cuadrícula larga no se vería;
   - el buscador;
   - la cuadrícula;
-  - "No hay fotos que coincidan" y el estado "Preparando foto…".
-- **"Sin foto"** pasa a ser el primer `<li>` de la cuadrícula: un `<button class="foto foto--ninguna">` con un icono de "sin imagen" y el texto "Sin foto". No se filtra con el buscador, así que siempre está.
+  - "No hay fotos que coincidan".
+- **"Sin foto"** pasa a ser el primer `<li>` de la cuadrícula: un `<button class="foto foto--ninguna">` con `ICONOS.producto` (el icono genérico que el Listado y el Detalle muestran para un producto sin foto, sin añadir iconos nuevos) y el texto "Sin foto". No se filtra con el buscador, así que siempre está.
 - Si la foto actual es "ninguna" y el formulario ya tenía una foto elegida a mano, "Sin foto" aparece marcada. En el alta recién abierta no se marca ninguna.
 - **Cuadrícula:** `grid-template-columns: repeat(4, minmax(0, 1fr))`, imágenes de 56 px y casillas de al menos 88 px de alto.
 - **"Preparando foto…":** sigue bloqueando todas las casillas y los dos botones, "Sin foto" incluido.

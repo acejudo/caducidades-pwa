@@ -60,11 +60,13 @@ const $contenido = () => document.getElementById('contenido');
 
 // Pinta la pantalla del destino devuelto por el router.
 export function mostrar({ ruta, path, params }) {
-  // Una pantalla devuelve su elemento o { elemento, accionCabecera }: la acción (el
-  // acceso a Ajustes del Listado o la papelera de Editar producto) va a la derecha.
+  // Una pantalla devuelve su elemento o { elemento, accionCabecera, antesDeVolver }: la
+  // acción (el acceso a Ajustes del Listado o la papelera de Editar producto) va a la
+  // derecha, y `antesDeVolver` decide si la flecha puede salir (app-navigation, "Volver
+  // con cambios sin guardar").
   const resultado = ruta.render({ params });
-  const { elemento, accionCabecera = null } = resultado instanceof Node ? { elemento: resultado } : resultado;
-  pintarCabecera(ruta, accionCabecera);
+  const { elemento, accionCabecera = null, antesDeVolver = null } = resultado instanceof Node ? { elemento: resultado } : resultado;
+  pintarCabecera(ruta, accionCabecera, antesDeVolver);
   // Ajustes ajusta su margen inferior para caber sin scroll (ui-theme, "Ajustes en una sola pantalla").
   $app().classList.toggle('app--ajustes', path === '/ajustes');
   vaciar($contenido());
@@ -73,7 +75,18 @@ export function mostrar({ ruta, path, params }) {
   window.scrollTo(0, 0);
 }
 
-function pintarCabecera(ruta, accionCabecera) {
+// La flecha vuelve solo si la pantalla lo permite (si no da `antesDeVolver`, siempre). Si
+// no deja salir, el foco vuelve a la flecha: un toque no siempre la enfoca, y el diálogo
+// devuelve el foco a lo que lo tenía al abrirse.
+async function volverSiSePuede(antesDeVolver, flecha) {
+  if (antesDeVolver && !(await antesDeVolver())) {
+    if (flecha.isConnected) flecha.focus();
+    return;
+  }
+  volver();
+}
+
+function pintarCabecera(ruta, accionCabecera, antesDeVolver) {
   const visible = ruta.mostrarCabecera !== false;
   $cabecera().hidden = !visible;
   $app().classList.toggle('app--sin-cabecera', !visible);
@@ -81,7 +94,7 @@ function pintarCabecera(ruta, accionCabecera) {
   if (!visible) return;
   if (ruta.padre) {
     $cabecera().append(
-      el('button', { type: 'button', class: 'cabecera__volver', 'aria-label': 'Volver', onClick: volver },
+      el('button', { type: 'button', class: 'cabecera__volver', 'aria-label': 'Volver', onClick: (evento) => volverSiSePuede(antesDeVolver, evento.currentTarget) },
         icono(ICONOS.volver)),
     );
   }
@@ -185,13 +198,16 @@ export const pantallas = {
     return { elemento, accionCabecera };
   },
 
-  nuevo: () => crearPantallaFormulario().elemento,
+  nuevo: () => {
+    const { elemento, antesDeVolver } = crearPantallaFormulario();
+    return { elemento, antesDeVolver };
+  },
 
   detalle: ({ params }) => crearPantallaDetalle({ id: params.id }).elemento,
 
   editar: ({ params }) => {
-    const { elemento, accionCabecera } = crearPantallaFormulario({ id: params.id });
-    return { elemento, accionCabecera };
+    const { elemento, accionCabecera, antesDeVolver } = crearPantallaFormulario({ id: params.id });
+    return { elemento, accionCabecera, antesDeVolver };
   },
 
   elegirFoto: ({ params }) => crearPantallaElegirFoto({ para: params.id ? `editar:${params.id}` : 'nuevo' }).elemento,

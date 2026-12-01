@@ -50,7 +50,7 @@ El rediseño se acordó con el usuario sobre un lienzo de diseño con las pantal
 - `src/js/productos.js`: `sumarPlazo(fecha, plazo)`, lógica pura.
 - `src/js/formulario.js`: miniatura junto al nombre, sugerencia de foto, plazos rápidos, selector de ubicación, notas plegadas y `antesDeVolver` en lugar de "Cancelar".
 - `src/js/borradores.js`: sin cambios de forma. El borrador guarda además si la foto se eligió a mano.
-- `src/js/ui.js`: la flecha de volver llama a `antesDeVolver` de la pantalla, si lo hay.
+- `src/js/ui.js`: las pantallas Nuevo y Editar pasan `antesDeVolver` a la cabecera, y la flecha de volver lo llama, si lo hay.
 - `src/js/elegir-foto.js`: orden nuevo, "Sin foto" en la cuadrícula y 4 columnas.
 - `src/css/styles.css`: los estilos nuevos del formulario y de Elegir foto.
 - `docs/SPEC.md` §5.2 y §5.3 y `docs/DESIGN.md` §4.3, §5.2 y §5.3.

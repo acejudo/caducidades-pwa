@@ -12,9 +12,10 @@ const formulario = await import('../../src/js/formulario.js').catch((error) => {
 const borradores = await import('../../src/js/borradores.js').catch(() => ({}));
 const fotos = await import('../../src/js/fotos.js').catch(() => ({}));
 const dialogo = await import('../../src/js/dialogo.js').catch(() => ({}));
+const productos = await import('../../src/js/productos.js').catch(() => ({}));
 
 const BD_PRUEBAS = 'caducidades-pruebas';
-const CAMPOS = ['nombre', 'fechaCompra', 'fechaCaducidad', 'cantidad', 'categoria', 'notas'];
+const CAMPOS = ['nombre', 'fechaCompra', 'fechaCaducidad', 'categoria', 'cantidad', 'notas'];
 
 function borrarBaseDeDatos(nombre) {
   return new Promise((resolver, rechazar) => {
@@ -57,6 +58,12 @@ const HOY = new Date(2026, 10, 25, 12);
 // haría la cabecera de la app, para poder pulsarla y darle el foco.
 let pantallaActual = null;
 const papelera = () => pantallaActual?.accionCabecera ?? null;
+// Lo que hace la flecha de volver de la cabecera antes de salir (app-navigation, "Volver
+// con cambios sin guardar"): ui.js llama a `antesDeVolver` y solo vuelve si da true.
+const volverConFlecha = async () => {
+  if (typeof pantallaActual?.antesDeVolver !== 'function') throw new Error('la pantalla no tiene antesDeVolver');
+  return pantallaActual.antesDeVolver();
+};
 
 async function montar(opciones = {}) {
   zona.replaceChildren();
@@ -76,6 +83,8 @@ async function montar(opciones = {}) {
 }
 
 const control = (raiz, nombre) => raiz.querySelector(`[name="${nombre}"]`);
+// Valor de un campo tal como lo lee el formulario (la categoría son radios).
+const valor = (raiz, nombre) => raiz.querySelector('form').elements[nombre]?.value;
 const boton = (raiz, texto) => [...raiz.querySelectorAll('button')].find((b) => b.textContent.trim() === texto) ?? null;
 function escribir(raiz, nombre, valor) {
   const c = control(raiz, nombre);
@@ -124,25 +133,29 @@ prueba('Formulario de alta vacío', async () => {
   const raiz = await montar();
   const campos = [...raiz.querySelectorAll('.campo')].map((c) => c.dataset.campo);
   igualProfundo(campos, CAMPOS, 'orden de los campos');
-  const foto = raiz.querySelector('a.zona-foto');
+  const foto = raiz.querySelector('a.miniatura-foto');
   verdadero(foto, 'falta la zona de foto');
   igual(foto.getAttribute('href'), '#/producto/nuevo/foto');
   verdadero(foto.compareDocumentPosition(raiz.querySelector('.campo')) & Node.DOCUMENT_POSITION_FOLLOWING, 'la foto va primero');
   igualProfundo(
-    ['nombre', 'fechaCompra', 'fechaCaducidad', 'notas', 'cantidad', 'unidad', 'categoria'].map((n) => control(raiz, n).value),
+    ['nombre', 'fechaCompra', 'fechaCaducidad', 'notas', 'cantidad', 'unidad', 'categoria'].map((n) => valor(raiz, n)),
     ['', '2026-11-25', '', '', '1', 'ud', 'Nevera'],
     'la fecha de compra viene con la de hoy',
   );
   igualProfundo([...control(raiz, 'unidad').options].map((o) => o.value), ['ud', 'pack', 'kg', 'g', 'l', 'ml']);
-  igualProfundo([...control(raiz, 'categoria').options].map((o) => o.value), ['Nevera', 'Congelador', 'Despensa', 'Otros']);
+  igualProfundo(radios(raiz).map((o) => o.value), ['Nevera', 'Congelador', 'Despensa', 'Otros']);
+  igualProfundo(radios(raiz).filter((o) => o.checked).map((o) => o.value), ['Nevera'], '"Nevera" seleccionada');
+  verdadero(botonNotas(raiz) && !botonNotas(raiz).hidden, 'falta "Añadir notas"');
+  igual(campoNotas(raiz)?.hidden, true, 'las notas plegadas');
   igual(control(raiz, 'fechaCaducidad').type, 'date');
   igual(control(raiz, 'cantidad').getAttribute('inputmode'), 'decimal');
   // Obligatorios con * y opcionales con "(opcional)".
   const marca = (campo, selector) => raiz.querySelector(`.campo[data-campo="${campo}"] ${selector}`);
   verdadero(marca('nombre', '.campo__obligatorio') && marca('fechaCaducidad', '.campo__obligatorio'), 'faltan los *');
   igual(marca('fechaCompra', '.campo__opcional')?.textContent.trim(), '(opcional)');
-  igual(marca('notas', '.campo__opcional')?.textContent.trim(), '(opcional)');
-  verdadero(boton(raiz, 'Guardar') && boton(raiz, 'Cancelar'), 'faltan Guardar y Cancelar');
+  igual(botonNotas(raiz)?.querySelector('.campo__opcional')?.textContent.trim(), '(opcional)');
+  verdadero(boton(raiz, 'Guardar'), 'falta Guardar');
+  igual(boton(raiz, 'Cancelar'), null, 'sin Cancelar');
   igual(boton(raiz, 'Eliminar'), null, 'sin Eliminar en el alta');
   igual(papelera(), null, 'sin papelera en el alta');
   // Cada control tiene etiqueta accesible.
@@ -156,10 +169,11 @@ prueba('Formulario de edición relleno', async () => {
   const p = await storage.crearProducto({ ...COMPLETO });
   const raiz = await montar({ id: p.id });
   igualProfundo(
-    ['nombre', 'fechaCompra', 'fechaCaducidad', 'cantidad', 'unidad', 'categoria', 'notas'].map((n) => control(raiz, n).value),
+    ['nombre', 'fechaCompra', 'fechaCaducidad', 'cantidad', 'unidad', 'categoria', 'notas'].map((n) => valor(raiz, n)),
     ['Salmón ahumado', '2026-11-08', '2026-11-30', '2', 'pack', 'Congelador', 'Para el viernes'],
   );
-  verdadero(boton(raiz, 'Guardar') && boton(raiz, 'Cancelar'), 'faltan Guardar y Cancelar');
+  verdadero(boton(raiz, 'Guardar'), 'falta Guardar');
+  igual(boton(raiz, 'Cancelar'), null, 'sin Cancelar');
   igual(boton(raiz, 'Eliminar'), null, 'Eliminar ya no está en el formulario');
   const p2 = papelera();
   verdadero(p2 instanceof HTMLButtonElement, 'falta la papelera de la cabecera');
@@ -168,6 +182,153 @@ prueba('Formulario de edición relleno', async () => {
   igual(p2.hidden, false, 'visible con el producto cargado');
   verdadero(p2.querySelector('svg'), 'con icono');
   igual(p2.textContent.trim(), '', 'sin texto suelto');
+});
+
+// ---------- Dónde lo guardas ----------
+
+const radios = (raiz) => [...raiz.querySelectorAll('input[type="radio"][name="categoria"]')];
+const radio = (raiz, texto) => radios(raiz).find((o) => o.value === texto);
+
+prueba('"Dónde lo guardas" con cuatro opciones a la vista', async () => {
+  const raiz = await montar();
+  const grupo = raiz.querySelector('fieldset[data-campo="categoria"]');
+  verdadero(grupo, 'falta el fieldset');
+  igual(grupo.querySelector('legend')?.textContent.trim(), 'Dónde lo guardas');
+  igual(raiz.querySelector('select[name="categoria"]'), null, 'sin desplegable');
+  igual(radios(raiz).length, 4);
+  for (const o of radios(raiz)) {
+    igual(o.labels?.[0]?.textContent.trim(), o.value, `${o.value} con su etiqueta visible`);
+    igual(o.closest('fieldset'), grupo);
+  }
+});
+
+prueba('Elegir dónde se guarda', async () => {
+  const raiz = await montar();
+  radio(raiz, 'Congelador').labels[0].click();
+  igual(valor(raiz, 'categoria'), 'Congelador');
+  escribir(raiz, 'nombre', 'Guisantes');
+  escribir(raiz, 'fechaCaducidad', dentroDe(90));
+  guardar(raiz).click();
+  await esperarA(() => navegaciones.length > 0);
+  const [p] = await storage.listarProductos();
+  igual(p.categoria, 'Congelador');
+});
+
+prueba('la ubicación del producto aparece marcada en la edición', async () => {
+  const p = await storage.crearProducto({ ...COMPLETO, categoria: 'Despensa' });
+  const raiz = await montar({ id: p.id });
+  igual(radio(raiz, 'Despensa').checked, true);
+  igual(radios(raiz).filter((o) => o.checked).length, 1);
+});
+
+prueba('cambiar dónde se guarda cuenta como cambio', async () => {
+  const raiz = await montar();
+  radio(raiz, 'Otros').click();
+  respuestaConfirmar = false;
+  igual(await volverConFlecha(), false);
+  igual(confirmaciones.length, 1);
+});
+
+prueba('error de la ubicación: se enfoca la primera opción', async () => {
+  const falla = async () => {
+    throw new productos.ErrorValidacion({ categoria: 'La categoría debe ser una de: Nevera, Congelador, Despensa u Otros' });
+  };
+  const raiz = await montar({ almacen: { crearProducto: falla } });
+  escribir(raiz, 'nombre', 'Sal');
+  escribir(raiz, 'fechaCaducidad', dentroDe(300));
+  guardar(raiz).click();
+  await esperarA(() => visible(errorDe(raiz, 'categoria')));
+  igual(document.activeElement, radios(raiz)[0], 'el foco va a la primera opción');
+  igual(radios(raiz)[0].getAttribute('aria-invalid'), 'true');
+  escribir(raiz, 'nombre', 'Sal gorda');
+  igual(visible(errorDe(raiz, 'categoria')), true, 'otro campo no lo quita');
+  radio(raiz, 'Despensa').click();
+  igual(visible(errorDe(raiz, 'categoria')), false, 'elegir otra opción lo quita');
+  igual(radios(raiz)[0].hasAttribute('aria-invalid'), false);
+});
+
+prueba('opciones de ubicación con el tamaño táctil mínimo y en una fila', async () => {
+  try {
+    const raiz = await montarEnMovil();
+    const cajas = radios(raiz).map((o) => o.labels[0].getBoundingClientRect());
+    igual(cajas.length, 4);
+    for (const caja of cajas) verdadero(caja.height >= 44, `una opción mide ${Math.round(caja.height)} px`);
+    verdadero(cajas.every((c) => Math.abs(c.top - cajas[0].top) <= 1), 'en una fila');
+    const anchos = cajas.map((c) => Math.round(c.width));
+    verdadero(Math.max(...anchos) - Math.min(...anchos) <= 1, `partes iguales: ${anchos.join(', ')}`);
+  } finally {
+    zonaMovilFormulario.replaceChildren();
+  }
+});
+
+// ---------- Notas plegadas ----------
+
+const botonNotas = (raiz) => raiz.querySelector('button.campo-plegado');
+const campoNotas = (raiz) => raiz.querySelector('.campo[data-campo="notas"]');
+
+prueba('Alta con las notas plegadas', async () => {
+  const raiz = await montar();
+  const b = botonNotas(raiz);
+  verdadero(b, 'falta "Añadir notas"');
+  verdadero(b.textContent.includes('Añadir notas'));
+  igual(b.type, 'button');
+  igual(b.getAttribute('aria-expanded'), 'false');
+  igual(b.getAttribute('aria-controls'), campoNotas(raiz).id);
+  igual(campoNotas(raiz).hidden, true, 'no se ve el campo Notas');
+});
+
+prueba('Desplegar las notas', async () => {
+  const raiz = await montar();
+  botonNotas(raiz).click();
+  igual(campoNotas(raiz).hidden, false, 'se ve el campo');
+  igual(botonNotas(raiz)?.hidden ?? true, true, 'el botón desaparece');
+  igual(document.activeElement, control(raiz, 'notas'), 'el foco pasa a las notas');
+  escribir(raiz, 'notas', 'Abrir y agitar');
+  escribir(raiz, 'nombre', 'Zumo');
+  escribir(raiz, 'fechaCaducidad', dentroDe(4));
+  guardar(raiz).click();
+  await esperarA(() => navegaciones.length > 0);
+  const [p] = await storage.listarProductos();
+  igual(p.notas, 'Abrir y agitar');
+});
+
+prueba('Edición con notas', async () => {
+  const p = await storage.crearProducto({ ...COMPLETO });
+  const raiz = await montar({ id: p.id });
+  igual(campoNotas(raiz).hidden, false, 'desplegadas');
+  igual(control(raiz, 'notas').value, 'Para el viernes');
+  igual(botonNotas(raiz)?.hidden ?? true, true, 'sin "Añadir notas"');
+});
+
+prueba('edición sin notas: plegadas', async () => {
+  const p = await storage.crearProducto({ ...COMPLETO, notas: null });
+  const raiz = await montar({ id: p.id });
+  igual(campoNotas(raiz).hidden, true);
+});
+
+prueba('un borrador con notas vuelve desplegado', async () => {
+  let raiz = await montar();
+  botonNotas(raiz).click();
+  escribir(raiz, 'notas', 'Para la cena');
+  zonaFoto(raiz).click();
+  raiz = await montar();
+  igual(campoNotas(raiz).hidden, false);
+  igual(control(raiz, 'notas').value, 'Para la cena');
+});
+
+prueba('desplegar las notas no cuenta como cambio', async () => {
+  const raiz = await montar();
+  botonNotas(raiz).click();
+  igual(await volverConFlecha(), true);
+  igual(confirmaciones.length, 0, 'no pregunta');
+});
+
+prueba('el formulario no deja texto suelto', async () => {
+  const raiz = await montar();
+  const form = raiz.querySelector('form');
+  const sueltos = [...form.querySelectorAll('*')].flatMap((n) => [...n.childNodes])
+    .filter((n) => n.nodeType === Node.TEXT_NODE && /\b(false|null|undefined)\b/.test(n.textContent));
+  igual(sueltos.length, 0, `texto suelto: ${sueltos.map((n) => n.textContent).join(', ')}`);
 });
 
 prueba('Papelera solo en la edición', async () => {
@@ -237,7 +398,7 @@ prueba('Volver a elegir una fecha', async () => {
 prueba('Fecha vaciada en el borrador', async () => {
   let raiz = await montar();
   quitarFecha(raiz).click();
-  raiz.querySelector('a.zona-foto').click();
+  raiz.querySelector('a.miniatura-foto').click();
   raiz = await montar(); // volver al formulario
   igual(control(raiz, 'fechaCompra').value, '', 'sigue vacía');
   igual(quitarFecha(raiz).disabled, true);
@@ -246,10 +407,96 @@ prueba('Fecha vaciada en el borrador', async () => {
 prueba('Cancelar el alta sin tocar nada', async () => {
   const raiz = await montar();
   igual(control(raiz, 'fechaCompra').value, '2026-11-25');
-  boton(raiz, 'Cancelar').click();
-  await esperarA(() => navegaciones.length > 0);
+  igual(await volverConFlecha(), true, 'deja volver');
   igual(confirmaciones.length, 0, 'no pregunta aunque la fecha venga rellena');
-  igualProfundo(navegaciones, [['volver']]);
+});
+
+// ---------- Plazos rápidos de caducidad ----------
+
+const plazos = (raiz) => [...raiz.querySelectorAll('button.plazo')];
+const plazo = (raiz, texto) => plazos(raiz).find((b) => b.textContent.trim() === texto) ?? null;
+const ayudaFecha = (raiz) => raiz.querySelector('#ayuda-fechaCaducidad');
+const pulsados = (raiz) => plazos(raiz).filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent.trim());
+
+prueba('plazos rápidos bajo la fecha de caducidad', async () => {
+  const raiz = await montar();
+  igualProfundo(plazos(raiz).map((b) => b.textContent.trim()), ['+3 días', '+1 semana', '+2 semanas', '+1 mes']);
+  for (const b of plazos(raiz)) {
+    igual(b.type, 'button', `${b.textContent} no envía el formulario`);
+    igual(b.getAttribute('aria-pressed'), 'false');
+  }
+  igual(plazos(raiz)[0].closest('.campo')?.dataset.campo, 'fechaCaducidad', 'en el campo Fecha de caducidad');
+  verdadero(control(raiz, 'fechaCaducidad').compareDocumentPosition(plazos(raiz)[0]) & Node.DOCUMENT_POSITION_FOLLOWING, 'debajo de la fecha');
+  igual(ayudaFecha(raiz)?.textContent, '', 'sin fecha, sin texto relativo');
+});
+
+prueba('Una semana', async () => {
+  const raiz = await montar();
+  plazo(raiz, '+1 semana').click();
+  igual(control(raiz, 'fechaCaducidad').value, '2026-12-02');
+  igualProfundo(pulsados(raiz), ['+1 semana']);
+  igual(ayudaFecha(raiz)?.textContent, 'En 7 días');
+  verdadero(ayudaFecha(raiz).classList.contains('urgencia-texto--naranja'), 'con el color de su urgencia');
+  igual(enviosSinInterceptar, 0, 'no envía el formulario');
+  igual(navegaciones.length, 0);
+  igual((await storage.listarProductos()).length, 0, 'no guarda');
+});
+
+prueba('Un mes desde el día 31', async () => {
+  const raiz = await montar({ hoy: () => new Date(2027, 0, 31, 12) });
+  plazo(raiz, '+1 mes').click();
+  igual(control(raiz, 'fechaCaducidad').value, '2027-02-28');
+  igualProfundo(pulsados(raiz), ['+1 mes']);
+});
+
+prueba('Plazo y error', async () => {
+  const raiz = await montar();
+  guardar(raiz).click();
+  await esperarA(() => visible(errorDe(raiz, 'fechaCaducidad')));
+  igual(errorDe(raiz, 'fechaCaducidad').textContent, 'La fecha de caducidad es obligatoria');
+  const describe = () => (control(raiz, 'fechaCaducidad').getAttribute('aria-describedby') ?? '').split(' ');
+  verdadero(describe().includes('error-fechaCaducidad') && describe().includes('ayuda-fechaCaducidad'), `aria-describedby: ${describe().join(' ')}`);
+  plazo(raiz, '+3 días').click();
+  igual(visible(errorDe(raiz, 'fechaCaducidad')), false, 'desaparece el error');
+  igual(control(raiz, 'fechaCaducidad').hasAttribute('aria-invalid'), false);
+  igualProfundo(describe(), ['ayuda-fechaCaducidad'], 'queda solo la ayuda');
+  igual(control(raiz, 'fechaCaducidad').value, '2026-11-28');
+});
+
+prueba('Fecha elegida a mano', async () => {
+  const raiz = await montar();
+  plazo(raiz, '+2 semanas').click();
+  igualProfundo(pulsados(raiz), ['+2 semanas']);
+  escribir(raiz, 'fechaCaducidad', '2026-12-20');
+  igualProfundo(pulsados(raiz), [], 'ningún plazo marcado');
+  igual(ayudaFecha(raiz)?.textContent, 'En 25 días');
+  verdadero(ayudaFecha(raiz).classList.contains('urgencia-texto--verde'));
+  escribir(raiz, 'fechaCaducidad', '2026-11-26');
+  igual(ayudaFecha(raiz).textContent, 'Mañana');
+  verdadero(ayudaFecha(raiz).classList.contains('urgencia-texto--rojo') && !ayudaFecha(raiz).classList.contains('urgencia-texto--verde'));
+  escribir(raiz, 'fechaCaducidad', '');
+  igual(ayudaFecha(raiz).textContent, '', 'vacía sin fecha');
+});
+
+prueba('la ayuda de la fecha en la edición', async () => {
+  const p = await storage.crearProducto({ ...COMPLETO, fechaCaducidad: '2026-11-28' });
+  const raiz = await montar({ id: p.id });
+  igual(ayudaFecha(raiz)?.textContent, 'En 3 días');
+  igualProfundo(pulsados(raiz), ['+3 días']);
+  verdadero((control(raiz, 'fechaCaducidad').getAttribute('aria-describedby') ?? '').includes('ayuda-fechaCaducidad'));
+  igual(ayudaFecha(raiz).closest('.campo__etiqueta, .campo__cabecera') !== null, true, 'junto a la etiqueta');
+});
+
+prueba('plazos con el tamaño táctil mínimo', async () => {
+  try {
+    const raiz = await montarEnMovil({ hoy: () => HOY });
+    const cajas = plazos(raiz).map((b) => b.getBoundingClientRect());
+    igual(cajas.length, 4);
+    for (const caja of cajas) verdadero(caja.height >= 44, `un plazo mide ${Math.round(caja.height)} px`);
+    verdadero(cajas.every((c) => Math.abs(c.top - cajas[0].top) <= 1), 'en una fila');
+  } finally {
+    zonaMovilFormulario.replaceChildren();
+  }
 });
 
 // ---------- Botones de cantidad ----------
@@ -379,7 +626,7 @@ prueba('Guardar sin obligatorios', async () => {
   igual(errorDe(raiz, 'fechaCaducidad').textContent, 'La fecha de caducidad es obligatoria');
   for (const campo of ['nombre', 'fechaCaducidad']) {
     igual(control(raiz, campo).getAttribute('aria-invalid'), 'true', campo);
-    igual(control(raiz, campo).getAttribute('aria-describedby'), `error-${campo}`, campo);
+    verdadero((control(raiz, campo).getAttribute('aria-describedby') ?? '').split(' ').includes(`error-${campo}`), campo);
   }
   const enfocado = document.activeElement;
   igual(`${enfocado?.tagName}[${enfocado?.name ?? enfocado?.className}]`, 'INPUT[nombre]', 'el foco va a Nombre');
@@ -433,44 +680,43 @@ prueba('Fallo al guardar', async () => {
 
 const esperarUnPoco = () => new Promise((r) => setTimeout(r, 50));
 
-prueba('Cancelar sin cambios', async () => {
+prueba('Volver sin cambios', async () => {
   const raiz = await montar();
-  boton(raiz, 'Cancelar').click();
-  await esperarA(() => navegaciones.length > 0);
+  igual(await volverConFlecha(), true, 'deja volver');
   igual(confirmaciones.length, 0, 'no pregunta');
-  igualProfundo(navegaciones, [['volver']]);
+  igual(navegaciones.length, 0, 'quien vuelve es la flecha, no el formulario');
+  igual(boton(raiz, 'Cancelar'), null, 'sin botón Cancelar');
 });
 
-prueba('Cancelar sin cambios en la edición', async () => {
+prueba('Volver sin cambios en la edición', async () => {
   const p = await storage.crearProducto({ ...COMPLETO });
-  const raiz = await montar({ id: p.id });
-  boton(raiz, 'Cancelar').click();
-  await esperarA(() => navegaciones.length > 0);
+  await montar({ id: p.id });
+  igual(await volverConFlecha(), true);
   igual(confirmaciones.length, 0, 'abrir y salir no cuenta como cambio');
 });
 
-prueba('Cancelar con cambios y seguir editando', async () => {
+prueba('Volver con cambios y seguir editando', async () => {
   const raiz = await montar();
   escribir(raiz, 'nombre', 'Huevos');
   respuestaConfirmar = false;
-  boton(raiz, 'Cancelar').click();
-  await esperarA(() => confirmaciones.length > 0);
-  await esperarUnPoco();
-  igual(confirmaciones[0].titulo, '¿Descartar los cambios?');
+  igual(await volverConFlecha(), false, 'no deja volver');
+  igual(confirmaciones[0]?.titulo, '¿Descartar los cambios?');
   igual(confirmaciones[0].aceptar, 'Descartar');
   igual(confirmaciones[0].cancelar, 'Seguir editando');
   igual(navegaciones.length, 0, 'sigue en el formulario');
   igual(control(raiz, 'nombre').value, 'Huevos');
 });
 
-prueba('Cancelar con cambios y descartar', async () => {
+prueba('Volver con cambios y descartar', async () => {
   const raiz = await montar();
   escribir(raiz, 'nombre', 'Huevos');
   respuestaConfirmar = true;
-  boton(raiz, 'Cancelar').click();
-  await esperarA(() => navegaciones.length > 0);
-  igualProfundo(navegaciones, [['volver']]);
+  borradores.guardarBorrador('nuevo', { valores: { nombre: 'Huevos' } });
+  igual(await volverConFlecha(), true, 'deja volver');
+  igual(confirmaciones.length, 1);
+  igual(borradores.leerBorrador('nuevo'), null, 'se descarta el borrador');
   igual((await storage.listarProductos()).length, 0, 'no se guarda nada');
+  verdadero(raiz.querySelector('form'), 'pantalla montada');
 });
 
 prueba('Eliminar confirmado', async () => {
@@ -568,20 +814,20 @@ prueba('Ir a Elegir foto y volver', async () => {
   let raiz = await montar();
   escribir(raiz, 'nombre', 'Pollo');
   escribir(raiz, 'cantidad', '3');
-  raiz.querySelector('a.zona-foto').click();
+  raiz.querySelector('a.miniatura-foto').click();
   raiz = await montar(); // volver al formulario
   igual(control(raiz, 'nombre').value, 'Pollo');
   igual(control(raiz, 'cantidad').value, '3');
-  boton(raiz, 'Cancelar').click();
-  await esperarA(() => confirmaciones.length > 0);
-  igual(confirmaciones[0].titulo, '¿Descartar los cambios?', 'el borrador cuenta como cambios');
+  respuestaConfirmar = false;
+  await volverConFlecha();
+  igual(confirmaciones[0]?.titulo, '¿Descartar los cambios?', 'el borrador cuenta como cambios');
 });
 
 prueba('Ir a Elegir foto y volver en la edición', async () => {
   const p = await storage.crearProducto({ ...COMPLETO });
   let raiz = await montar({ id: p.id });
   escribir(raiz, 'notas', 'abierto el lunes');
-  raiz.querySelector('a.zona-foto').click();
+  raiz.querySelector('a.miniatura-foto').click();
   raiz = await montar({ id: p.id });
   igual(control(raiz, 'notas').value, 'abierto el lunes');
   igual(control(raiz, 'nombre').value, 'Salmón ahumado');
@@ -590,7 +836,7 @@ prueba('Ir a Elegir foto y volver en la edición', async () => {
 prueba('Borrador descartado al guardar', async () => {
   let raiz = await montar();
   escribir(raiz, 'nombre', 'Pollo');
-  raiz.querySelector('a.zona-foto').click();
+  raiz.querySelector('a.miniatura-foto').click();
   raiz = await montar();
   escribir(raiz, 'fechaCaducidad', dentroDe(3));
   guardar(raiz).click();
@@ -603,32 +849,140 @@ prueba('un borrador del alta no aparece en la edición', async () => {
   const p = await storage.crearProducto({ ...COMPLETO });
   const alta = await montar();
   escribir(alta, 'nombre', 'Pollo');
-  alta.querySelector('a.zona-foto').click();
+  alta.querySelector('a.miniatura-foto').click();
   const raiz = await montar({ id: p.id });
   igual(control(raiz, 'nombre').value, 'Salmón ahumado');
 });
 
 // ---------- Foto ----------
 
-const zonaFoto = (raiz) => raiz.querySelector('a.zona-foto');
+const zonaFoto = (raiz) => raiz.querySelector('a.miniatura-foto');
 const imagenDeZona = (raiz) => zonaFoto(raiz).querySelector('img');
 const conFoto = (valor) => ({ tipo: 'predeterminada', valor });
 const SIN_FOTO = Object.freeze({ tipo: 'ninguna', valor: null });
 
+// Nombre accesible de la miniatura (va en su aria-label: el contenido es solo imagen).
+const nombreDeZona = (raiz) => zonaFoto(raiz)?.getAttribute('aria-label') ?? '';
+const fotoDeZona = (raiz) => imagenDeZona(raiz)?.getAttribute('src') ?? null;
+
 prueba('Alta sin foto', async () => {
   const raiz = await montar();
+  verdadero(zonaFoto(raiz), 'falta la miniatura');
   igual(imagenDeZona(raiz), null, 'sin imagen');
   verdadero(zonaFoto(raiz).querySelector('svg'), 'falta el icono de cámara');
-  verdadero(zonaFoto(raiz).textContent.includes('Toca para elegir foto'));
+  verdadero(nombreDeZona(raiz).startsWith('Elegir foto'), `nombre accesible: "${nombreDeZona(raiz)}"`);
+  igual(zonaFoto(raiz).textContent.trim(), '', 'sin textos visibles en la miniatura');
   igual(zonaFoto(raiz).getAttribute('href'), '#/producto/nuevo/foto');
 });
 
 prueba('Edición con foto', async () => {
   const p = await storage.crearProducto({ ...COMPLETO, foto: conFoto('yogur') });
   const raiz = await montar({ id: p.id });
-  igual(imagenDeZona(raiz)?.getAttribute('src'), fotos.urlFoto?.('yogur'));
-  verdadero(zonaFoto(raiz).textContent.includes('Yogur'), 'falta el nombre de la foto');
+  igual(fotoDeZona(raiz), fotos.urlFoto?.('yogur'));
+  verdadero(nombreDeZona(raiz).startsWith('Cambiar foto'), `nombre accesible: "${nombreDeZona(raiz)}"`);
+  verdadero(nombreDeZona(raiz).includes('Yogur'), 'falta el nombre de la foto');
+  verdadero(zonaFoto(raiz).querySelector('.miniatura-foto__insignia svg'), 'falta la insignia de cámara');
   igual(zonaFoto(raiz).getAttribute('href'), `#/producto/${encodeURIComponent(p.id)}/editar/foto`);
+});
+
+// ---------- Foto sugerida por el nombre ----------
+
+prueba('Sugerencia al escribir', async () => {
+  const raiz = await montar();
+  escribir(raiz, 'nombre', 'Pechuga de pollo');
+  igual(fotoDeZona(raiz), fotos.urlFoto?.('pollo'), 'la miniatura muestra Pollo');
+  verdadero(nombreDeZona(raiz).includes('Pollo'), `nombre accesible: "${nombreDeZona(raiz)}"`);
+  escribir(raiz, 'fechaCaducidad', dentroDe(3));
+  guardar(raiz).click();
+  await esperarA(() => navegaciones.length > 0);
+  const [p] = await storage.listarProductos();
+  igualProfundo(p.foto, conFoto('pollo'));
+});
+
+prueba('La sugerencia cambia con el nombre', async () => {
+  const raiz = await montar();
+  escribir(raiz, 'nombre', 'Pollo');
+  igual(fotoDeZona(raiz), fotos.urlFoto?.('pollo'));
+  escribir(raiz, 'nombre', 'Pan');
+  igual(fotoDeZona(raiz), fotos.urlFoto?.('pan'), 'cambia a la nueva sugerencia');
+  escribir(raiz, 'nombre', 'Kiwi');
+  igual(imagenDeZona(raiz), null, 'sin foto');
+  verdadero(zonaFoto(raiz).querySelector('svg'), 'vuelve la cámara');
+  verdadero(nombreDeZona(raiz).startsWith('Elegir foto'));
+});
+
+prueba('Foto elegida a mano', async () => {
+  borradores.guardarBorrador('nuevo', { foto: conFoto('queso'), fotoElegida: true });
+  const raiz = await montar();
+  escribir(raiz, 'nombre', 'Leche');
+  igual(fotoDeZona(raiz), fotos.urlFoto?.('queso'));
+});
+
+prueba('Sin foto elegida a mano', async () => {
+  borradores.guardarBorrador('nuevo', { foto: { ...SIN_FOTO }, fotoElegida: true });
+  const raiz = await montar();
+  escribir(raiz, 'nombre', 'Leche');
+  igual(imagenDeZona(raiz), null, 'sigue sin foto');
+});
+
+prueba('una foto real nunca se sustituye por una sugerencia', async () => {
+  borradores.guardarBorrador('nuevo', { foto: { tipo: 'real', valor: '3f2b8c1e-9a4d-4e6f-8b2a-1c5d7e9f0a3b.webp' } });
+  const raiz = await montar();
+  escribir(raiz, 'nombre', 'Leche');
+  verdadero(nombreDeZona(raiz).includes('tu foto'), `nombre accesible: "${nombreDeZona(raiz)}"`);
+});
+
+prueba('Edición conserva su foto', async () => {
+  const p = await storage.crearProducto({ ...COMPLETO, foto: conFoto('yogur') });
+  const raiz = await montar({ id: p.id });
+  escribir(raiz, 'nombre', 'Leche');
+  igual(fotoDeZona(raiz), fotos.urlFoto?.('yogur'));
+  guardar(raiz).click();
+  await esperarA(() => navegaciones.length > 0);
+  igualProfundo((await storage.obtenerProducto(p.id)).foto, conFoto('yogur'));
+});
+
+prueba('Edición sin foto', async () => {
+  const p = await storage.crearProducto({ ...COMPLETO, nombre: 'Producto', foto: { ...SIN_FOTO } });
+  const raiz = await montar({ id: p.id });
+  igual(imagenDeZona(raiz), null);
+  escribir(raiz, 'nombre', 'Huevos');
+  igual(fotoDeZona(raiz), fotos.urlFoto?.('huevos'));
+});
+
+prueba('la preferencia por la foto elegida sobrevive al borrador', async () => {
+  borradores.guardarBorrador('nuevo', { foto: conFoto('queso'), fotoElegida: true });
+  let raiz = await montar();
+  zonaFoto(raiz).click();
+  igual(borradores.leerBorrador('nuevo')?.fotoElegida, true, 'el borrador la guarda');
+  raiz = await montar(); // vuelve con la flecha sin elegir nada
+  escribir(raiz, 'nombre', 'Leche');
+  igual(fotoDeZona(raiz), fotos.urlFoto?.('queso'));
+});
+
+prueba('una sugerencia sigue siéndolo tras ir a Elegir foto y volver sin elegir', async () => {
+  let raiz = await montar();
+  escribir(raiz, 'nombre', 'Pollo');
+  zonaFoto(raiz).click();
+  igual(borradores.leerBorrador('nuevo')?.fotoElegida, false, 'no la eligió el usuario');
+  raiz = await montar();
+  igual(fotoDeZona(raiz), fotos.urlFoto?.('pollo'), 'conserva la sugerencia');
+  escribir(raiz, 'nombre', 'Pan');
+  igual(fotoDeZona(raiz), fotos.urlFoto?.('pan'), 'y sigue cambiando con el nombre');
+});
+
+prueba('miniatura en la fila del nombre', async () => {
+  try {
+    const raiz = await montarEnMovil();
+    const miniatura = raiz.querySelector('a.miniatura-foto').getBoundingClientRect();
+    const campoNombre = raiz.querySelector('.campo[data-campo="nombre"]').getBoundingClientRect();
+    verdadero(Math.abs(miniatura.top - campoNombre.top) <= 1, `mismo top (${Math.round(miniatura.top)} y ${Math.round(campoNombre.top)})`);
+    verdadero(miniatura.right <= campoNombre.left, 'a la izquierda del nombre');
+    igual(Math.round(miniatura.width), Math.round(miniatura.height), 'cuadrada');
+    verdadero(miniatura.width >= 44 && miniatura.width <= 80, `mide ${Math.round(miniatura.width)} px`);
+  } finally {
+    zonaMovilFormulario.replaceChildren();
+  }
 });
 
 prueba('Alta con foto', async () => {
@@ -667,11 +1021,10 @@ prueba('Edición sin tocar la foto', async () => {
 prueba('Cancelar tras cambiar la foto', async () => {
   const p = await storage.crearProducto({ ...COMPLETO, foto: conFoto('leche') });
   borradores.guardarBorrador(`editar:${p.id}`, { foto: conFoto('queso') });
-  const raiz = await montar({ id: p.id });
+  await montar({ id: p.id });
   respuestaConfirmar = false;
-  boton(raiz, 'Cancelar').click();
-  await esperarA(() => confirmaciones.length > 0);
-  igual(confirmaciones[0].titulo, '¿Descartar los cambios?');
+  igual(await volverConFlecha(), false);
+  igual(confirmaciones[0]?.titulo, '¿Descartar los cambios?');
 });
 
 prueba('Volver sin elegir conserva la foto', async () => {
@@ -735,8 +1088,8 @@ prueba('Edición con foto real', async () => {
   const p = await storage.crearProducto({ ...COMPLETO, foto: fotoReal() });
   const raiz = await montar({ id: p.id });
   await esperarA(() => imagenBlob(raiz));
-  verdadero(zonaFoto(raiz).textContent.includes('Tu foto'), 'falta "Tu foto"');
-  verdadero(zonaFoto(raiz).textContent.includes('Toca para cambiar'), 'falta "Toca para cambiar"');
+  verdadero(nombreDeZona(raiz).includes('tu foto'), `nombre accesible: "${nombreDeZona(raiz)}"`);
+  verdadero(nombreDeZona(raiz).startsWith('Cambiar foto'), 'indica la acción');
 });
 
 prueba('Edición con foto real que aún no está en el dispositivo', async () => {
@@ -745,7 +1098,7 @@ prueba('Edición con foto real que aún no está en el dispositivo', async () =>
   await esperarUnPoco();
   igual(imagenDeZona(raiz), null, 'sin imagen');
   verdadero(zonaFoto(raiz).querySelector('svg'), 'icono genérico');
-  verdadero(zonaFoto(raiz).textContent.includes('Tu foto'), 'falta "Tu foto"');
+  verdadero(nombreDeZona(raiz).includes('tu foto'), `nombre accesible: "${nombreDeZona(raiz)}"`);
 });
 
 prueba('Alta con foto real', async () => {
@@ -754,7 +1107,7 @@ prueba('Alta con foto real', async () => {
   const { almacen, llamadas } = almacenEspia();
   const raiz = await montar({ almacen });
   await esperarA(() => imagenBlob(raiz));
-  verdadero(zonaFoto(raiz).textContent.includes('Tu foto'), 'falta "Tu foto"');
+  verdadero(nombreDeZona(raiz).includes('tu foto'), `nombre accesible: "${nombreDeZona(raiz)}"`);
   escribir(raiz, 'nombre', 'Tarta de queso');
   escribir(raiz, 'fechaCaducidad', dentroDe(3));
   guardar(raiz).click();
@@ -794,10 +1147,9 @@ prueba('Cancelar con foto real', async () => {
   const p = await storage.crearProducto({ ...COMPLETO, foto: conFoto('leche') });
   borradores.guardarBorrador(`editar:${p.id}`, { foto: fotoReal(), imagen: await imagenReal() });
   const { almacen, llamadas } = almacenEspia();
-  const raiz = await montar({ id: p.id, almacen });
+  await montar({ id: p.id, almacen });
   respuestaConfirmar = true;
-  boton(raiz, 'Cancelar').click();
-  await esperarA(() => navegaciones.length > 0);
+  igual(await volverConFlecha(), true);
   igual(confirmaciones[0]?.titulo, '¿Descartar los cambios?');
   igualProfundo(llamadas, [], 'no guarda nada');
   igualProfundo((await storage.obtenerProducto(p.id)).foto, conFoto('leche'));
@@ -841,11 +1193,10 @@ prueba('Ir a Elegir foto con una foto real conserva la imagen', async () => {
 prueba('Cancelar tras cambiar a una foto real', async () => {
   const p = await storage.crearProducto({ ...COMPLETO, foto: conFoto('leche') });
   borradores.guardarBorrador(`editar:${p.id}`, { foto: fotoReal(), imagen: await imagenReal() });
-  const raiz = await montar({ id: p.id });
+  await montar({ id: p.id });
   respuestaConfirmar = false;
-  boton(raiz, 'Cancelar').click();
-  await esperarA(() => confirmaciones.length > 0);
-  igual(confirmaciones[0].titulo, '¿Descartar los cambios?');
+  igual(await volverConFlecha(), false);
+  igual(confirmaciones[0]?.titulo, '¿Descartar los cambios?');
 });
 
 // ---------- Alta en una sola pantalla y avisos (pulido-final) ----------
@@ -892,10 +1243,21 @@ async function montarEnMovil(opciones = {}) {
 prueba('Alta sin scroll', async () => {
   try {
     const raiz = await montarEnMovil();
-    const alto = raiz.querySelector('form').getBoundingClientRect().height;
+    const form = raiz.querySelector('form');
+    const alto = form.getBoundingClientRect().height;
     verdadero(alto <= ALTO_DISPONIBLE, `el formulario mide ${Math.round(alto)} px y caben ${ALTO_DISPONIBLE}`);
-    const zonaFotoMovil = raiz.querySelector('a.zona-foto');
-    verdadero(zonaFotoMovil.getBoundingClientRect().height <= 96, `la zona de foto mide ${Math.round(zonaFotoMovil.getBoundingClientRect().height)} px`);
+    // Todo lo que debe verse está dentro de esa altura: miniatura, plazos, "Añadir notas" y "Guardar".
+    const arriba = form.getBoundingClientRect().top;
+    for (const [nombre, nodo] of [
+      ['la miniatura', raiz.querySelector('a.miniatura-foto')],
+      ['los plazos', raiz.querySelector('.plazos')],
+      ['"Añadir notas"', botonNotas(raiz)],
+      ['"Guardar"', guardar(raiz)],
+    ]) {
+      verdadero(nodo && !nodo.hidden, `falta ${nombre}`);
+      const abajo = nodo.getBoundingClientRect().bottom - arriba;
+      verdadero(abajo <= ALTO_DISPONIBLE, `${nombre} acaba en ${Math.round(abajo)} px`);
+    }
     igual(control(raiz, 'notas').getAttribute('rows'), '2');
   } finally {
     zonaMovilFormulario.replaceChildren();
@@ -911,6 +1273,13 @@ prueba('Edición sin scroll', async () => {
     const raiz = await montarEnMovil({ id: p.id });
     const alto = raiz.querySelector('form').getBoundingClientRect().height;
     verdadero(alto <= ALTO_DISPONIBLE, `el formulario mide ${Math.round(alto)} px y caben ${ALTO_DISPONIBLE}`);
+    igual(campoNotas(raiz).hidden, false, 'las notas, desplegadas');
+    verdadero(raiz.querySelector('a.miniatura-foto img'), 'con su foto predeterminada');
+    for (const c of raiz.querySelectorAll('button, input:not([type="radio"]), select, textarea, a.miniatura-foto')) {
+      if (c.hidden || c.closest('[hidden]')) continue;
+      const caja = c.getBoundingClientRect();
+      verdadero(caja.height >= 44, `${c.name || c.getAttribute('aria-label') || c.textContent.trim()} mide ${Math.round(caja.height)} px`);
+    }
   } finally {
     zonaMovilFormulario.replaceChildren();
   }
@@ -920,7 +1289,11 @@ prueba('Sin alto añadido', async () => {
   try {
     const raiz = await montarEnMovil();
     const caja = (n) => raiz.querySelector(`.campo[data-campo="${n}"]`).getBoundingClientRect();
-    igual(Math.round(caja('fechaCompra').height), Math.round(caja('fechaCaducidad').height), 'mismo alto que Fecha de caducidad');
+    // Fecha de caducidad lleva además los plazos: la fila de la compra no es más alta, y
+    // los dos campos de fecha miden lo mismo.
+    verdadero(caja('fechaCompra').height <= caja('fechaCaducidad').height, 'no más alta que Fecha de caducidad');
+    igual(Math.round(control(raiz, 'fechaCompra').getBoundingClientRect().height),
+      Math.round(control(raiz, 'fechaCaducidad').getBoundingClientRect().height), 'el mismo alto de campo');
     const fecha = control(raiz, 'fechaCompra').getBoundingClientRect();
     const quitar = raiz.querySelector('button[aria-label="Quitar fecha de compra"]').getBoundingClientRect();
     verdadero(quitar.top >= fecha.top - 1 && quitar.bottom <= fecha.bottom + 1, 'en la misma fila que el campo');
@@ -933,15 +1306,26 @@ prueba('Sin alto añadido', async () => {
 prueba('Botones en una fila', async () => {
   try {
     const raiz = await montarEnMovil();
+    igual(boton(raiz, 'Cancelar'), null, 'sin "Cancelar"');
+    const acciones = raiz.querySelector('.formulario__acciones');
+    const botones = [...acciones.querySelectorAll('button')].map((b) => b.textContent.trim());
+    igualProfundo(botones, ['Guardar'], 'la fila fija solo tiene "Guardar"');
     const cajaGuardar = boton(raiz, 'Guardar').getBoundingClientRect();
-    const cajaCancelar = boton(raiz, 'Cancelar').getBoundingClientRect();
-    verdadero(Math.abs(cajaGuardar.top - cajaCancelar.top) <= 1, 'en la misma fila');
-    verdadero(cajaGuardar.left > cajaCancelar.left, '"Guardar" a la derecha');
-    verdadero(cajaGuardar.height >= 44 && cajaCancelar.height >= 44, 'tamaño táctil mínimo');
+    const cajaForm = raiz.querySelector('form').getBoundingClientRect();
+    verdadero(cajaGuardar.width >= cajaForm.width - 1, `"Guardar" a todo el ancho (${Math.round(cajaGuardar.width)} de ${Math.round(cajaForm.width)} px)`);
+    verdadero(cajaGuardar.height >= 44, 'tamaño táctil mínimo');
     igual(boton(raiz, 'Guardar').type, 'submit', 'Intro en un campo sigue guardando');
   } finally {
     zonaMovilFormulario.replaceChildren();
   }
+});
+
+prueba('antesDeVolver en el alta y en la edición', async () => {
+  await montar();
+  igual(typeof pantallaActual.antesDeVolver, 'function', 'en el alta');
+  const p = await storage.crearProducto({ ...COMPLETO });
+  await montar({ id: p.id });
+  igual(typeof pantallaActual.antesDeVolver, 'function', 'en la edición');
 });
 
 prueba('Eliminar al final de la edición', async () => {
@@ -956,13 +1340,13 @@ prueba('Eliminar al final de la edición', async () => {
   verdadero(papelera(), 'la papelera existe');
 });
 
-prueba('la zona de foto compacta con foto predeterminada', async () => {
+prueba('la miniatura compacta con foto predeterminada', async () => {
   borradores.guardarBorrador('nuevo', { foto: conFoto('yogur') });
   try {
     const raiz = await montarEnMovil();
-    const zonaFotoMovil = raiz.querySelector('a.zona-foto');
+    const zonaFotoMovil = raiz.querySelector('a.miniatura-foto');
     verdadero(zonaFotoMovil.getBoundingClientRect().height <= 96, 'compacta también con foto');
-    verdadero(zonaFotoMovil.textContent.includes('Yogur'), 'con el nombre');
+    verdadero(nombreDeZona(raiz).includes('Yogur'), 'con el nombre');
   } finally {
     zonaMovilFormulario.replaceChildren();
   }

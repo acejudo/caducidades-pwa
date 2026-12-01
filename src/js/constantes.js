@@ -34,3 +34,11 @@ export const MARGEN_FUTURO_MS = 86_400_000;
 export const CANTIDAD_MAX = 9999;
 // Archivos que se leen como máximo de la carpeta de fotos de Drive en cada sincronización.
 export const FOTOS_LISTADO_MAX = PRODUCTOS_MAX;
+
+// Plazos rápidos de la fecha de caducidad (product-form, "Plazos rápidos de caducidad").
+export const PLAZOS = Object.freeze([
+  Object.freeze({ texto: '+3 días', dias: 3 }),
+  Object.freeze({ texto: '+1 semana', dias: 7 }),
+  Object.freeze({ texto: '+2 semanas', dias: 14 }),
+  Object.freeze({ texto: '+1 mes', meses: 1 }),
+]);

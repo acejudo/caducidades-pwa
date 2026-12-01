@@ -57,7 +57,7 @@ src/                    # la app (lo que se publica)
   js/router.js          # router por hash (#/listado, #/producto/:id…)
   js/ui.js              # cabecera, navegación y pantallas (las no implementadas son marcadores)
   js/listado.js         # pantalla Listado: tarjetas, filtros Todas/Pronto/Caducadas y estados vacíos
-  js/formulario.js      # pantallas Nuevo y Editar producto: campos, validación, guardar, cancelar y eliminar
+  js/formulario.js      # pantallas Nuevo y Editar producto: campos, foto sugerida, plazos, validación, guardar, volver sin guardar y eliminar
   js/dialogo.js         # diálogo de confirmación (<dialog>) reutilizable
   js/iconos.js          # iconos SVG de Lucide (licencia ISC) incrustados
   js/auth.js            # Google Sign-In restringido: sesión, token y lista blanca

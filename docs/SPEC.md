@@ -132,17 +132,16 @@ No se publicará en ninguna tienda de aplicaciones.
 
 Campos (en este orden):
 
-1. Zona de foto (toca para elegir predeterminada o hacer foto real)
-2. Nombre (obligatorio)
-3. Fecha de compra (opcional; en el alta viene con la fecha de hoy y un botón ✕ al lado la deja vacía)
-4. Fecha de caducidad (obligatorio)
+1. En una misma fila, la miniatura de la foto (toca para elegir predeterminada o hacer foto real) y el Nombre (obligatorio). Al escribir el nombre, si no se ha elegido foto a mano, se pone la ilustración que corresponde ("Pechuga de pollo" → Pollo); nunca sustituye una foto elegida ni una foto real
+2. Fecha de compra (opcional; en el alta viene con la fecha de hoy y un botón ✕ al lado la deja vacía)
+3. Fecha de caducidad (obligatorio), con los plazos rápidos "+3 días", "+1 semana", "+2 semanas" y "+1 mes" y, junto a la etiqueta, cuánto falta ("En 7 días")
+4. Dónde lo guardas: Nevera / Congelador / Despensa / Otros, las cuatro a la vista (es la categoría del producto)
 5. Cantidad + unidad
-6. Categoría (Nevera / Congelador / Despensa / Otros)
-7. Notas (opcional)
+6. Notas (opcional), plegadas tras "Añadir notas"; se ven desplegadas si ya hay notas
 
 Botones:
-- Guardar
-- Cancelar
+- Guardar, a todo el ancho y fijo abajo
+- Para salir sin guardar, la flecha de volver de la cabecera: si hay cambios, pregunta "¿Descartar los cambios?"
 - Eliminar (solo en modo edición): icono de papelera en la cabecera, a la derecha del título
 
 En un móvil de 390×740 el alta y la edición caben enteras sin hacer scroll.
@@ -150,12 +149,10 @@ En un móvil de 390×740 el alta y la edición caben enteras sin hacer scroll.
 ### 5.3 Elegir Foto Predeterminada
 
 - Cabecera: “Elegir foto”
+- Arriba, en una fila: “Hacer foto” y “Galería”
 - Barra de búsqueda
-- Cuadrícula de imágenes predeterminadas con nombre debajo
-- Botones inferiores:
-  - “Hacer foto”
-  - “Sin foto”
-- La foto seleccionada se marca visualmente
+- Cuadrícula de 4 columnas con nombre debajo, que empieza por la casilla “Sin foto” (siempre visible, aunque la búsqueda no encuentre nada)
+- La foto seleccionada se marca visualmente; “Sin foto” solo si se eligió
 
 ### 5.4 Detalle del Producto
 

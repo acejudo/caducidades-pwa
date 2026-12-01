@@ -109,3 +109,43 @@ describe('Archivos de las fotos predeterminadas', () => {
     }
   });
 });
+
+// ---------- Sugerencia de foto por el nombre (rediseno-alta-y-foto) ----------
+
+describe('Sugerencia de foto por el nombre', () => {
+  const sugerida = (nombre) => fotos.sugerirFoto?.(nombre)?.id ?? null;
+
+  test('Palabra dentro del nombre', () => {
+    assert.equal(sugerida('Pechuga de pollo'), 'pollo');
+  });
+
+  test('Plural y mayúsculas', () => {
+    assert.equal(sugerida('TOMATES'), 'tomate');
+    assert.equal(sugerida('Salmon ahumado'), 'salmon');
+    assert.equal(sugerida('Huevos'), 'huevos');
+    assert.equal(sugerida('YOGUR griego'), 'yogur');
+    assert.equal(sugerida('Panes de molde'), 'pan');
+  });
+
+  test('Sin coincidencias parciales', () => {
+    assert.equal(sugerida('Panceta'), null);
+    assert.equal(sugerida('Lechuga'), 'lechuga');
+  });
+
+  test('Nombre sin sugerencia', () => {
+    assert.equal(typeof fotos.sugerirFoto, 'function');
+    assert.equal(sugerida('Kiwi'), null);
+    assert.equal(sugerida('Genérico'), null);
+    assert.equal(sugerida(''), null);
+    assert.equal(sugerida('   '), null);
+  });
+
+  test('la primera palabra que coincide manda y los signos separan palabras', () => {
+    assert.equal(sugerida('Zumo de tomate'), 'zumo');
+    assert.equal(sugerida('Arroz,leche'), 'arroz');
+  });
+
+  test('devuelve la foto del catálogo', () => {
+    assert.equal(fotos.sugerirFoto?.('Leche')?.nombre, 'Leche');
+  });
+});

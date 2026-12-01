@@ -92,6 +92,10 @@ Jerarquía clara:
 - Placeholder en gris
 - Campos obligatorios marcados con asterisco (`*`)
 - Campos opcionales indicados con “(opcional)”
+- Opciones cortas y fijas (Dónde lo guardas) como control segmentado a la vista, no como desplegable
+- Atajos (plazos rápidos) como píldoras bajo el campo; la marcada, en azul suave con borde azul
+- Un texto de ayuda breve puede ir a la derecha de la etiqueta, en la misma línea (“En 7 días”, con el color de su urgencia)
+- Campos opcionales poco usados, plegados tras una fila “Añadir …” con borde discontinuo
 
 ### 4.4 Navegación
 - Sin barra de navegación inferior: el Listado es la pantalla de inicio
@@ -118,24 +122,23 @@ Jerarquía clara:
 
 ### 5.2 Nuevo Producto / Editar Producto
 - Cabecera con flecha de volver + título; en modo edición, icono de papelera (Eliminar) a la derecha
-- Zona de foto compacta en la parte superior: una fila con la miniatura (o un icono de cámara) y "Toca para elegir foto"; con foto, su nombre o "Tu foto" y "Toca para cambiar"
 - Formulario vertical limpio:
-  - Nombre
+  - Primera fila: miniatura cuadrada de 72 px a la izquierda (la foto, o una cámara con borde discontinuo si no hay) con una insignia azul de cámara, y el Nombre a la derecha. Al escribir el nombre se pone sola la ilustración que corresponde
   - Fecha de compra (opcional), con la fecha de hoy en el alta y un botón ✕ en la misma fila para vaciarla
-  - Fecha de caducidad (*)
+  - Fecha de caducidad (*), con “En N días” a la derecha de la etiqueta y debajo los plazos “+3 días”, “+1 semana”, “+2 semanas” y “+1 mes”
+  - Dónde lo guardas: control segmentado de cuatro partes iguales (Nevera, Congelador, Despensa, Otros)
   - Cantidad + unidad
-  - Categoría
-  - Notas (opcional)
-- Botones fijos abajo, en una misma fila: “Cancelar” (secundario, a la izquierda) y “Guardar” (primario, a la derecha)
+  - “Añadir notas (opcional)”, que despliega las Notas
+- “Guardar” fijo abajo, a todo el ancho; se sale sin guardar con la flecha de volver
 - En un móvil de 390×740 el alta y la edición caben enteras sin hacer scroll
 
 ### 5.3 Elegir Foto Predeterminada
 - Cabecera “Elegir foto”
+- Arriba, “Hacer foto” (primario) y “Galería” (secundario) en una fila, mitad y mitad
 - Barra de búsqueda
-- Cuadrícula de 3 columnas con imágenes de productos
+- Cuadrícula de 4 columnas: la primera casilla es “Sin foto” (icono genérico, borde discontinuo) y la última “Genérico”
 - Cada imagen tiene el nombre debajo
 - La seleccionada se marca con borde azul y check
-- Botones inferiores: “Hacer foto” y “Sin foto” en una fila, y “Elegir de la galería” debajo
 
 ### 5.4 Detalle del Producto
 - Foto grande en la parte superior. Una foto real se muestra a todo el ancho en 4:3 y, al tocarla, se ve entera a pantalla completa sobre fondo oscuro, con una ✕ para cerrar en la esquina superior derecha
