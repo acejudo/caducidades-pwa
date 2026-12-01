@@ -107,8 +107,8 @@
 ## 9. Verificación final y despliegue
 
 - [x] 9.1 Verificación final: `npm test` y `npm run test:navegador` en verde.
-- [ ] 9.2 Antes del *commit*: repasar el diff con la regla de `CLAUDE.md` y comprobar que la carpeta del cambio va en el mismo *push* que el código.
-- [ ] 9.3 Manual (usuario), tras desplegar y abrir y cerrar la app una vez en el móvil:
+- [x] 9.2 Antes del *commit*: repasar el diff con la regla de `CLAUDE.md` y comprobar que la carpeta del cambio va en el mismo *push* que el código.
+- [x] 9.3 Manual (usuario), tras desplegar y abrir y cerrar la app una vez en el móvil:
   - Al escribir el nombre se pone la ilustración.
   - Los plazos rellenan la fecha y el calendario nativo sigue funcionando.
   - "Dónde lo guardas" funciona con un toque.
