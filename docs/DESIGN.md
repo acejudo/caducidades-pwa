@@ -19,6 +19,7 @@ Cualquier implementación debe respetar este documento y las capturas de pantall
 - **Sombras**: Suaves y sutiles
 - **Espaciado**: Generoso y aireado
 - **Idioma de la interfaz**: Español
+- **Logo**: nevera blanca (con un pez, una hoja y una manzana en la ventana del congelador) sobre fondo azul degradado (`#6CB6FA` → `#2F73EA`). A sangre, sin marco propio, y con la nevera dentro de la zona segura de los iconos *maskable* para que se vea entera con cualquier forma del lanzador. El origen es `src/img/icons/icon.svg`
 
 ### Principios de diseño
 - Claridad primero: la información más importante (fecha de caducidad) debe destacar

@@ -1,11 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#2563EB"/>
-  <!-- Calendario con check, dentro de la zona segura del 80 % (51–461) -->
-  <g fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="136" y="150" width="240" height="220" rx="32"/>
-    <line x1="136" y1="220" x2="376" y2="220"/>
-    <line x1="196" y1="120" x2="196" y2="176"/>
-    <line x1="316" y1="120" x2="316" y2="176"/>
-    <polyline points="206,292 242,328 310,260"/>
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6CB6FA"/>
+      <stop offset="1" stop-color="#2F73EA"/>
+    </linearGradient>
+    <linearGradient id="cuerpo" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DCEBFC"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#fondo)"/>
+  <!-- Nevera dentro de la zona segura de los iconos maskable (círculo de radio 205) -->
+  <g transform="translate(256 256) scale(1.18) translate(-256 -256)">
+  <ellipse cx="256" cy="402" rx="122" ry="12" fill="#1D4ED8" opacity="0.28"/>
+  <rect x="170" y="112" width="172" height="284" rx="40" fill="url(#cuerpo)" stroke="#1F4E9C" stroke-width="8"/>
+  <line x1="172" y1="214" x2="340" y2="214" stroke="#1F4E9C" stroke-width="8"/>
+  <!-- tiradores -->
+  <rect x="190" y="146" width="18" height="44" rx="9" fill="#93C5FD" stroke="#1F4E9C" stroke-width="5"/>
+  <path d="M206 238 c-12 0 -16 10 -16 20 v42 c0 10 4 20 16 20" fill="none" stroke="#1F4E9C" stroke-width="20" stroke-linecap="round"/>
+  <path d="M206 238 c-12 0 -16 10 -16 20 v42 c0 10 4 20 16 20" fill="none" stroke="#93C5FD" stroke-width="9" stroke-linecap="round"/>
+  <!-- ventana del congelador con un pez, una hoja y una manzana -->
+  <rect x="226" y="140" width="96" height="58" rx="10" fill="#DBEAFE" stroke="#60A5FA" stroke-width="5"/>
+  <g fill="none" stroke="#1F4E9C" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M238 176 c8 -10 22 -10 30 0 c-8 10 -22 10 -30 0z"/>
+    <path d="M268 176 l8 -7 v14z"/>
+  </g>
+  <circle cx="245" cy="174" r="2.4" fill="#1F4E9C"/>
+  <path d="M262 160 c2 -8 10 -12 16 -10 c-2 8 -9 12 -16 10z" fill="#4ADE80" stroke="#15803D" stroke-width="2.5"/>
+  <circle cx="300" cy="178" r="13" fill="#4ADE80" stroke="#15803D" stroke-width="3"/>
+  <path d="M300 165 v-6" stroke="#15803D" stroke-width="3" stroke-linecap="round"/>
+  <path d="M301 162 c3 -6 9 -7 12 -5 c-3 5 -8 7 -12 5z" fill="#22C55E"/>
   </g>
 </svg>

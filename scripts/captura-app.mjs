@@ -36,6 +36,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolverArchivo } from './lib/servir.mjs';
 import { crearClienteCdp } from './lib/cdp.mjs';
+import { rutaNavegador } from './lib/navegador.mjs';
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
 const EMAIL = 'prueba@example.com';
@@ -71,16 +72,7 @@ const script = argumento('script') ? readFileSync(argumento('script'), 'utf8') :
 const ancho = Number(argumento('ancho', 390));
 const alto = Number(argumento('alto', 844));
 
-const navegador = [
-  process.env.CHROME,
-  process.env.PROGRAMFILES && join(process.env.PROGRAMFILES, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-  process.env['PROGRAMFILES(X86)'] && join(process.env['PROGRAMFILES(X86)'], 'Google', 'Chrome', 'Application', 'chrome.exe'),
-  process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-  process.env['PROGRAMFILES(X86)'] && join(process.env['PROGRAMFILES(X86)'], 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-].filter(Boolean).find((r) => existsSync(r)) ?? salir('No se encontró Chrome ni Edge. Indica la ruta en la variable CHROME.');
+const navegador = rutaNavegador() ?? salir('No se encontró Chrome ni Edge. Indica la ruta en la variable CHROME.');
 
 // ---------- Servidor de src/ con sesión simulada ----------
 

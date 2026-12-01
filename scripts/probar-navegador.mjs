@@ -13,12 +13,13 @@
 
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolverArchivo } from './lib/servir.mjs';
+import { rutaNavegador } from './lib/navegador.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const TIEMPO_MAXIMO_MS = 60_000;
@@ -33,32 +34,12 @@ const TIPOS = {
   '.png': 'image/png',
 };
 
-function rutasNavegador() {
-  const { PROGRAMFILES, LOCALAPPDATA } = process.env;
-  const programFilesX86 = process.env['PROGRAMFILES(X86)'];
-  return [
-    process.env.CHROME,
-    PROGRAMFILES && join(PROGRAMFILES, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    programFilesX86 && join(programFilesX86, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    LOCALAPPDATA && join(LOCALAPPDATA, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    programFilesX86 && join(programFilesX86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-    PROGRAMFILES && join(PROGRAMFILES, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/usr/bin/microsoft-edge',
-  ].filter(Boolean);
-}
-
 function salir(codigo, mensaje) {
   if (mensaje) (codigo === 0 ? console.log : console.error)(mensaje);
   process.exit(codigo);
 }
 
-const navegador = rutasNavegador().find((ruta) => existsSync(ruta));
+const navegador = rutaNavegador();
 if (!navegador) {
   salir(1, 'No se encontró Chrome ni Edge. Indica la ruta del navegador en la variable CHROME, por ejemplo:\n'
     + '  PowerShell: $env:CHROME = "C:\\ruta\\a\\chrome.exe"; npm run test:navegador\n'

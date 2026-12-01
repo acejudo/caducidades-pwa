@@ -84,7 +84,8 @@ package.json            # solo los comandos npm test y npm run test:navegador (s
 scripts/generar-config-local.mjs  # genera src/js/config.local.js
 scripts/probar-navegador.mjs      # ejecuta las pruebas de navegador en Chrome/Edge headless
 scripts/captura-app.mjs           # captura la app a tamaño móvil con sesión simulada (ver CLAUDE.md)
-scripts/lib/                      # utilidades de los scripts: rutas seguras y DevTools por tubería
+scripts/generar-iconos.mjs        # genera los PNG del icono desde src/img/icons/icon.svg
+scripts/lib/                      # utilidades de los scripts: rutas seguras, DevTools por tubería, navegador, iconos y lector de PNG
 .github/workflows/pages.yml       # despliegue en GitHub Pages
 ```
 
@@ -145,14 +146,14 @@ Si por error las dos cuentas crean su propia lista, cada dispositivo sigue usand
 
 ## Iconos
 
-Si cambia `src/img/icons/icon.svg`, hay que regenerar los PNG:
+El logo es `src/img/icons/icon.svg`, a sangre (el fondo llena el cuadro entero; las esquinas redondeadas las pone el sistema) y con el dibujo dentro de la zona segura de los iconos *maskable*: un círculo centrado con el 80 % del lado. Si cambia, hay que regenerar los PNG (192, 512, *maskable* y `apple-touch-icon`) con Chrome o Edge *headless*, sin dependencias:
 
 ```bash
-npx --yes sharp-cli -i src/img/icons/icon.svg -o src/img/icons/icon-192.png resize 192 192
-npx --yes sharp-cli -i src/img/icons/icon.svg -o src/img/icons/icon-512.png resize 512 512
-npx --yes sharp-cli -i src/img/icons/icon.svg -o src/img/icons/icon-maskable-512.png resize 512 512
-npx --yes sharp-cli -i src/img/icons/icon.svg -o src/img/icons/apple-touch-icon.png resize 180 180
+node scripts/generar-iconos.mjs
+npm test   # tests/iconos.test.js comprueba tamaños, esquinas, zona segura y el logo
 ```
+
+Los nombres no cambian, así que no hay que tocar el manifest ni `src/sw.js`.
 
 ## Publicar en GitHub Pages
 
