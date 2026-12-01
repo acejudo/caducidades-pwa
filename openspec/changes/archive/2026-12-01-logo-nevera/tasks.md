@@ -31,8 +31,8 @@
 ## 3. Verificación final y despliegue
 
 - [x] 3.1 Verificación final: `npm test` y `npm run test:navegador` en verde.
-- [ ] 3.2 Antes del *commit*: repasar el diff con la regla de `CLAUDE.md` y comprobar que la carpeta del cambio va en el mismo *push* que el código.
-- [ ] 3.3 Manual (usuario), tras desplegar en `main`:
+- [x] 3.2 Antes del *commit*: repasar el diff con la regla de `CLAUDE.md` y comprobar que la carpeta del cambio va en el mismo *push* que el código.
+- [x] 3.3 Manual (usuario), tras desplegar en `main`:
   - la pestaña del navegador muestra la nevera;
   - en Android, el icono de la app instalada pasa a ser la nevera (puede tardar hasta un día; si no, desinstalar e instalar) y se ve entera con la forma del lanzador;
   - en iOS se comprueba al instalar o reinstalar la app (pendiente de `pulido-final`).
