@@ -42,12 +42,13 @@ async function cargarEstilos() {
 
 let cierres;
 
-async function montar() {
+async function montar({ plazos = [] } = {}) {
   await cargarEstilos();
-  const { elemento } = ajustes.crearPantallaAjustes({
+  const { elemento, cargado } = ajustes.crearPantallaAjustes({
     sesion: { nombre: 'Prueba', email: 'prueba@example.com' },
     sincronizador: crearSincronizadorFalso(),
     preferenciaAvisos: crearPreferenciaFalsa(),
+    listarPlazos: async () => plazos,
     alCerrarSesion: () => { cierres += 1; },
   });
   const contenido = document.createElement('main');
@@ -57,6 +58,7 @@ async function montar() {
   contenido.append(elemento);
   app.append(contenido);
   zona.replaceChildren(app);
+  await cargado;
   return { elemento, contenido };
 }
 
@@ -101,4 +103,11 @@ prueba('Cerrar sesión por encima de la navegación', async () => {
   const debajo = contenido.getBoundingClientRect().bottom - boton.bottom;
   verdadero(debajo >= ESPACIO_4 - 1, `deja un margen (${Math.round(debajo)} px)`);
   verdadero(debajo <= ESPACIO_4 + 1, `sin margen sobrante (${Math.round(debajo)} px)`);
+});
+
+prueba('Fila de plazos', async () => {
+  const { elemento } = await montar({ plazos: [{}, {}, {}] });
+  const fila = elemento.querySelector('a[href="#/ajustes/plazos"]');
+  verdadero(fila && texto(fila).includes('Plazos aprendidos (3)'), fila?.textContent);
+  verdadero(fila.getBoundingClientRect().height >= 44, 'tamaño táctil');
 });

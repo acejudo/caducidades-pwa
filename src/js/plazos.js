@@ -1,35 +1,30 @@
-// Sitio habitual y plazo de caducidad de un producto según su nombre.
-// Spec: shelf-life. Puro (sin DOM ni config.js): se prueba en Node.
+// Sitio habitual y plazo de caducidad de un producto según su nombre: lo aprendido y,
+// después, la tabla fija. Specs: shelf-life y learned-shelf-life. Puro: se prueba en Node.
 
-import { PLAZOS_PRODUCTO, SIN_PLAZO } from './constantes.js';
-import { simplificar } from './formato.js';
+import { PLAZOS_PRODUCTO } from './constantes.js';
+import { buscarAprendido, excepcionesDe } from './aprendidos.js';
 import { sugerirFoto } from './fotos.js';
 import { sumarPlazo } from './productos.js';
 
-// true si el nombre contiene una excepción como palabras enteras, también en plural o en
-// femenino. Cada palabra se prueba tal cual, sin la "s" final y con la "a" final como "o".
-function tieneExcepcion(nombre) {
-  const palabras = simplificar(nombre).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  const formas = palabras.map((palabra) => {
-    const singular = palabra.replace(/s$/, '');
-    return [palabra, singular, singular.replace(/a$/, 'o')];
-  });
-  return SIN_PLAZO.some((excepcion) => {
-    const partes = excepcion.split(' ');
-    return formas.some((_, i) => partes.every((parte, j) => formas[i + j]?.includes(parte)));
-  });
+// El de la tabla fija, o null.
+function plazoDeTabla(nombre) {
+  const foto = sugerirFoto(nombre);
+  if (!foto || excepcionesDe(nombre).length > 0) return null;
+  return PLAZOS_PRODUCTO[foto.id] ?? null;
 }
 
 // { sitio, dias: { [sitio]: días } } del producto que reconoce el nombre, o null.
-export function plazoDeProducto(nombre = '') {
-  const foto = sugerirFoto(nombre);
-  if (!foto || tieneExcepcion(nombre)) return null;
-  return PLAZOS_PRODUCTO[foto.id] ?? null;
+// `aprendidos`: plazos aprendidos, que van antes que la tabla.
+export function plazoDeProducto(nombre = '', aprendidos = []) {
+  const tabla = plazoDeTabla(nombre);
+  const aprendido = buscarAprendido(nombre, aprendidos);
+  if (!aprendido) return tabla;
+  return { sitio: aprendido.sitio, dias: { ...tabla?.dias, ...aprendido.dias } };
 }
 
 // Fecha de caducidad (YYYY-MM-DD) del producto en `sitio`, contando desde `desde`, o null
 // si no tiene plazo en ese sitio.
-export function proponerFecha(nombre, sitio, desde) {
-  const dias = plazoDeProducto(nombre)?.dias[sitio];
+export function proponerFecha(nombre, sitio, desde, aprendidos = []) {
+  const dias = plazoDeProducto(nombre, aprendidos)?.dias[sitio];
   return dias ? sumarPlazo(desde, { dias }) : null;
 }

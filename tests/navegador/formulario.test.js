@@ -895,6 +895,72 @@ prueba('Misma fila que la fecha de caducidad', async () => {
   }
 });
 
+// ---------- Aprender al guardar un alta (plazos-aprendidos) ----------
+
+async function altaConFecha(nombre, fecha, opciones = {}) {
+  const raiz = await montar({ hoy: HOY_PLAZOS, ...opciones });
+  escribir(raiz, 'nombre', nombre);
+  if (fecha) escribir(raiz, 'fechaCaducidad', fecha);
+  await guardarYEsperar(raiz);
+}
+const plazosGuardados = async () => (await storage.listarPlazos()).map((p) => `${p.nombre}|${p.sitio}|${p.dias}|${p.origen}`);
+
+prueba('Aprender un producto nuevo', async () => {
+  await altaConFecha('Salmón ahumado', '2026-12-10');
+  igualProfundo(await plazosGuardados(), ['Salmón ahumado|Nevera|7|tu']);
+  const raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Salmón ahumado Norge');
+  igual(valor(raiz, 'categoria'), 'Nevera');
+  igual(caducidad(raiz), '2026-12-10');
+  igual(ayudaFecha(raiz).textContent, 'Estimada · En 7 días');
+});
+
+prueba('Corregir lo aprendido', async () => {
+  await altaConFecha('Salmón ahumado', '2026-12-10');
+  await altaConFecha('Salmón ahumado', '2026-12-13');
+  igualProfundo(await plazosGuardados(), ['Salmón ahumado|Nevera|10|tu']);
+});
+
+prueba('se cuenta desde la fecha de compra', async () => {
+  const raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Tofu');
+  escribir(raiz, 'fechaCompra', '2026-12-01');
+  escribir(raiz, 'fechaCaducidad', '2026-12-10');
+  await guardarYEsperar(raiz);
+  igualProfundo(await plazosGuardados(), ['Tofu|Nevera|9|tu']);
+});
+
+prueba('Fecha estimada sin tocar', async () => {
+  await altaConFecha('Pollo', null);
+  igualProfundo(await plazosGuardados(), []);
+});
+
+prueba('La edición no enseña', async () => {
+  const p = await storage.crearProducto(COMPLETO);
+  const raiz = await montar({ id: p.id, hoy: HOY_PLAZOS });
+  escribir(raiz, 'fechaCaducidad', '2026-12-20');
+  await guardarYEsperar(raiz);
+  igualProfundo(await plazosGuardados(), []);
+});
+
+prueba('Fecha fuera de rango', async () => {
+  for (const fecha of ['2026-12-03', '2026-12-01', '2031-01-01']) await altaConFecha('Tofu', fecha);
+  igualProfundo(await plazosGuardados(), []);
+  igual((await storage.listarProductos()).length, 3, 'los productos sí se guardan');
+});
+
+prueba('Fallo al aprender', async () => {
+  await altaConFecha('Tofu', '2026-12-10', { almacen: { guardarPlazo: async () => { throw new Error('sin espacio'); } } });
+  igualProfundo(navegaciones, [['volver']]);
+  igual((await storage.listarProductos()).length, 1);
+});
+
+prueba('sin poder leer los plazos, vale la tabla fija', async () => {
+  const raiz = await montar({ hoy: HOY_PLAZOS, almacen: { listarPlazos: async () => { throw new Error('fallo'); } } });
+  escribir(raiz, 'nombre', 'Pollo');
+  igual(caducidad(raiz), '2026-12-05');
+});
+
 // ---------- Botones de cantidad ----------
 
 const restar = (raiz) => raiz.querySelector('[data-accion="restar"]');

@@ -79,3 +79,10 @@ export const SIN_PLAZO = Object.freeze([
   'ahumado', 'caldo', 'concentrado', 'condensado', 'crema', 'croqueta', 'diente', 'fresco', 'frito', 'helado',
   'molde', 'polvo', 'rallado', 'salsa', 'seco', 'sopa', 'tostado', 'triturado', 'con leche',
 ]);
+
+// Plazos aprendidos (learned-shelf-life): máximo guardado (bajas incluidas), días y tamaño
+// del archivo de Drive.
+export const PLAZOS_MAX = 500;
+export const PLAZO_DIAS_MAX = 1095;
+export const PLAZOS_MAX_BYTES = 512 * 1024;
+export const DRIVE_PLAZOS = 'plazos.json';

@@ -556,3 +556,51 @@ test('Tienda en el archivo de Drive', () => {
   assert.deepEqual(productos.map((p) => p.tienda), ['Dia']);
   assert.equal(descartados, 1);
 });
+
+const sincronizacionPlazos = await import('../src/js/sincronizacion.js');
+
+describe('Archivo de plazos', () => {
+  const { leerPlazos, prepararPlazos } = sincronizacionPlazos;
+  const plazo = (cambios = {}) => ({
+    nombre: 'Tofu', sitio: 'Nevera', dias: 7, origen: 'tu', eliminado: false, actualizado: '2026-11-10T10:00:00.000Z', ...cambios,
+  });
+  const archivo = (plazos) => JSON.stringify({ version: 1, plazos });
+
+  test('ida y vuelta', () => {
+    const { plazos } = leerPlazos(archivo([plazo()]), AHORA);
+    assert.equal(plazos[0].id, 'tofu|Nevera');
+    assert.deepEqual(leerPlazos(prepararPlazos(plazos, AHORA), AHORA).plazos, plazos);
+  });
+
+  test('el id no se lee de fuera', () => {
+    assert.equal(leerPlazos(archivo([plazo({ id: 'otro' })]), AHORA).plazos[0].id, 'tofu|Nevera');
+  });
+
+  test('Un plazo no válido en Drive', () => {
+    const malos = [{ dias: 5000 }, { sitio: 'Garaje' }, { nombre: '' }, { nombre: 5 }, { origen: 'x' }, { eliminado: 'no' }, { actualizado: 'ayer' }];
+    const { plazos } = leerPlazos(archivo([plazo(), ...malos.map(plazo), null, 5]), AHORA);
+    assert.deepEqual(plazos.map((p) => p.nombre), ['Tofu']);
+  });
+
+  test('no se guardan campos desconocidos', () => {
+    assert.ok(!('extra' in leerPlazos(archivo([plazo({ extra: 1 })]), AHORA).plazos[0]));
+  });
+
+  test('Archivo de plazos dañado', () => {
+    const muchos = Array.from({ length: 501 }, (_, i) => plazo({ nombre: `n${i}` }));
+    for (const texto of ['no es json', '[]', '{"version":2,"plazos":[]}', '{"version":1}', archivo(muchos)]) {
+      assert.throws(() => leerPlazos(texto, AHORA), (e) => e.name === 'ErrorPlazosNoValidos');
+    }
+  });
+
+  test('una fecha futura se corrige', () => {
+    const r = leerPlazos(archivo([plazo({ actualizado: '2099-01-01T00:00:00.000Z' })]), AHORA);
+    assert.equal(r.plazos[0].actualizado, AHORA.toISOString());
+    assert.equal(r.corregidos, 1);
+  });
+
+  test('Plazos juntos por encima del máximo', () => {
+    const muchos = Array.from({ length: 501 }, (_, i) => ({ ...plazo({ nombre: `n${i}` }), id: `n${i}|Nevera` }));
+    assert.throws(() => prepararPlazos(muchos, AHORA), (e) => e.name === 'ErrorPlazosLlenos');
+  });
+});

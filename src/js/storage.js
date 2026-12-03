@@ -5,12 +5,14 @@
 import {
   ErrorValidacion, aplicarCambios, marcarEliminado, nuevoProducto, ordenarPorCaducidad,
 } from './productos.js';
+import { idPlazo, nuevoPlazo } from './aprendidos.js';
 import { fusionar } from './sincronizacion.js';
-import { PRODUCTOS_MAX } from './constantes.js';
+import { PRODUCTOS_MAX, PLAZOS_MAX } from './constantes.js';
 
-const VERSION = 2;
+const VERSION = 3;
 const ALMACEN = 'productos';
 const ALMACEN_FOTOS = 'fotos'; // fotos reales { nombre, blob, subida, creada } (v2)
+const ALMACEN_PLAZOS = 'plazos'; // plazos aprendidos (v3)
 
 let nombreBaseDeDatos = 'caducidades';
 let conexion = null; // Promise<IDBDatabase> de la conexión abierta (o abriéndose)
@@ -30,6 +32,14 @@ export class ErrorLimiteProductos extends Error {
   constructor() {
     super(`No se pueden guardar más de ${PRODUCTOS_MAX} productos`);
     this.name = 'ErrorLimiteProductos';
+  }
+}
+
+// El dispositivo ya tiene PLAZOS_MAX plazos (bajas sin purgar incluidas).
+export class ErrorLimitePlazos extends Error {
+  constructor() {
+    super(`No se pueden guardar más de ${PLAZOS_MAX} plazos`);
+    this.name = 'ErrorLimitePlazos';
   }
 }
 
@@ -61,6 +71,9 @@ function migrar(bd, versionAnterior) {
     // falls through
     case 1:
       bd.createObjectStore(ALMACEN_FOTOS, { keyPath: 'nombre' });
+    // falls through
+    case 2:
+      bd.createObjectStore(ALMACEN_PLAZOS, { keyPath: 'id' });
     // falls through
     default:
   }
@@ -113,7 +126,8 @@ function peticion(solicitud) {
 }
 
 function esErrorDeDominio(error) {
-  return error instanceof ErrorNoEncontrado || error instanceof ErrorValidacion || error instanceof ErrorLimiteProductos;
+  return error instanceof ErrorNoEncontrado || error instanceof ErrorValidacion || error instanceof ErrorLimiteProductos
+    || error instanceof ErrorLimitePlazos;
 }
 
 // Ejecuta `operacion(almacen)` en una transacción y devuelve su resultado cuando la
@@ -228,17 +242,22 @@ export async function listarTodos() {
 // mientras tanto es más reciente y gana. Después borra los `idsPurgados` que sigan
 // eliminados. No avisa de cambio local.
 export async function guardarSincronizados(productos, idsPurgados = []) {
+  await guardarFusionados(ALMACEN, productos, idsPurgados);
+}
+
+// Vale para productos y plazos: solo usa id, actualizado y eliminado.
+async function guardarFusionados(nombreAlmacen, registros, idsPurgados) {
   await enTransaccion('readwrite', async (almacen) => {
     const guardados = await peticion(almacen.getAll());
-    const porId = new Map(guardados.map((p) => [p.id, p]));
-    for (const producto of fusionar(guardados, productos)) {
-      if (porId.get(producto.id) !== producto) await peticion(almacen.put(producto));
-      porId.set(producto.id, producto);
+    const porId = new Map(guardados.map((r) => [r.id, r]));
+    for (const registro of fusionar(guardados, registros)) {
+      if (porId.get(registro.id) !== registro) await peticion(almacen.put(registro));
+      porId.set(registro.id, registro);
     }
     for (const id of idsPurgados) {
       if (porId.get(id)?.eliminado) await peticion(almacen.delete(id));
     }
-  });
+  }, nombreAlmacen);
 }
 
 // ---------- Fotos reales (fotos-reales, design.md §3) ----------
@@ -285,4 +304,48 @@ export async function marcarFotoSubida(nombre) {
 
 export async function borrarFoto(nombre) {
   await enTransaccion('readwrite', (almacen) => peticion(almacen.delete(nombre)), ALMACEN_FOTOS);
+}
+
+// ---------- Plazos aprendidos (plazos-aprendidos, design.md §5) ----------
+
+// Todos los plazos, también los borrados.
+export async function listarTodosLosPlazos() {
+  return enTransaccion('readonly', (almacen) => peticion(almacen.getAll()), ALMACEN_PLAZOS);
+}
+
+export async function listarPlazos() {
+  return (await listarTodosLosPlazos()).filter((plazo) => !plazo.eliminado);
+}
+
+// Guarda un plazo del usuario; si ya hay uno de ese nombre y sitio, lo actualiza. Con
+// `sustituye` (id), da de baja ese otro en la misma transacción. Lanza ErrorValidacion,
+// ErrorLimitePlazos o ErrorAlmacenamiento, sin cambiar nada.
+export async function guardarPlazo(datos, { sustituye = null } = {}) {
+  const guardado = await enTransaccion('readwrite', async (almacen) => {
+    const anterior = await peticion(almacen.get(idPlazo(datos.nombre, datos.sitio)));
+    const plazo = nuevoPlazo(datos, new Date(), anterior);
+    if (!anterior && (await peticion(almacen.count())) >= PLAZOS_MAX) throw new ErrorLimitePlazos();
+    await peticion(almacen.put(plazo));
+    const viejo = sustituye && sustituye !== plazo.id ? await peticion(almacen.get(sustituye)) : null;
+    if (viejo && !viejo.eliminado) await peticion(almacen.put(marcarEliminado(viejo)));
+    return plazo;
+  }, ALMACEN_PLAZOS);
+  avisarCambio();
+  return guardado;
+}
+
+// Marca el plazo como borrado (conserva el registro para la sincronización).
+export async function borrarPlazo(id) {
+  const borrado = await enTransaccion('readwrite', async (almacen) => {
+    const guardado = await peticion(almacen.get(id));
+    if (!guardado || guardado.eliminado) return false;
+    await peticion(almacen.put(marcarEliminado(guardado)));
+    return true;
+  }, ALMACEN_PLAZOS);
+  if (borrado) avisarCambio();
+}
+
+// Como guardarSincronizados, con los plazos. No avisa de cambio local.
+export async function guardarPlazosSincronizados(plazos, idsPurgados = []) {
+  await guardarFusionados(ALMACEN_PLAZOS, plazos, idsPurgados);
 }

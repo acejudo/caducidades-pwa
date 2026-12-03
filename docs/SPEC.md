@@ -97,6 +97,11 @@ No se publicará en ninguna tienda de aplicaciones.
 - Van incluidas dentro de la propia aplicación (no se suben a Drive)
 - Se identifican por un `id` simple (`yogur`, `leche`, `pollo`, `queso`, `huevos`, `salmon`, `manzana`, `platano`, `tomate`, `pan`, `arroz`, `generico`, etc.)
 
+### 4.5 Plazos aprendidos
+
+- Al guardar un alta con una fecha de caducidad puesta por el usuario, la app aprende los días que dura ese nombre en ese sitio, y los propone en las siguientes altas antes que la tabla fija. Como máximo, 500 plazos.
+- Se guardan en el dispositivo y se comparten por Drive en `plazos.json`, en la carpeta de la lista.
+
 ---
 
 ## 5. Pantallas de la Aplicación
@@ -172,6 +177,7 @@ En un móvil de 390×740 el alta y la edición caben enteras sin hacer scroll.
 - Cuenta de Google conectada (email)
 - Botón “Sincronizar ahora”
 - Opción "Avisar de lo que caduca pronto" (activada por defecto, guardada en cada dispositivo): al abrir la app, el Listado muestra un aviso con los productos caducados o que caducan en los próximos 2 días, que lleva al filtro correspondiente y se puede cerrar hasta la siguiente apertura. Es un aviso **dentro de la app**: sin notificaciones del sistema ni permisos, porque una PWA sin servidor de *push* no puede avisar con la app cerrada.
+- Fila **Plazos aprendidos (N)**: abre la pantalla para verlos, añadirlos, editarlos y borrarlos
 - Botón **Cerrar sesión**
 
 Se abre con el icono de la cabecera del Listado y vuelve a él con la flecha. En un móvil de 390×740 Ajustes cabe entero sin hacer scroll.

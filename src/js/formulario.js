@@ -4,6 +4,7 @@
 
 import {
   obtenerProducto, crearProducto, actualizarProducto, eliminarProducto, guardarFoto, obtenerFoto, ErrorLimiteProductos,
+  listarPlazos, guardarPlazo,
 } from './storage.js';
 import { CATEGORIAS, UNIDADES, NOTAS_MAX, PRODUCTOS_MAX, CANTIDAD_MAX, PLAZOS, TIENDAS } from './constantes.js';
 import {
@@ -16,6 +17,7 @@ import { el, icono } from './utils.js';
 import { leerBorrador, guardarBorrador, descartarBorrador } from './borradores.js';
 import { fotoDeProducto, sugerirFoto } from './fotos.js';
 import { plazoDeProducto, proponerFecha } from './plazos.js';
+import { validarPlazo, diasEntre } from './aprendidos.js';
 import { tiendaPorDefecto } from './ultima-tienda.js';
 import { pintarFoto } from './fotos-reales.js';
 import { mostrarAviso, conIndicadorDeCarga } from './feedback.js';
@@ -367,6 +369,7 @@ export function crearPantallaFormulario({
   // Las pruebas sustituyen solo las operaciones que les interesan.
   const almacen = {
     obtenerProducto, crearProducto, actualizarProducto, eliminarProducto, guardarFoto, obtenerFoto,
+    listarPlazos, guardarPlazo,
     ...almacenInyectado,
   };
   const elemento = el('section', { class: 'formulario-pantalla' });
@@ -383,6 +386,8 @@ export function crearPantallaFormulario({
   // true si el sitio y la fecha de caducidad los puso el usuario: el alta no los propone.
   let sitioElegido = false;
   let fechaElegida = false;
+  // Plazos aprendidos, para proponer en el alta.
+  let aprendidos = [];
   let estadoInicial = '';
 
   function pintarEstado(titulo, accion) {
@@ -409,6 +414,12 @@ export function crearPantallaFormulario({
         return;
       }
       valores = valoresDeProducto(producto);
+    } else {
+      // Sin ellos, las propuestas salen de la tabla fija.
+      aprendidos = await almacen.listarPlazos().catch((error) => {
+        console.warn('No se pudieron leer los plazos aprendidos:', error);
+        return [];
+      });
     }
     // La foto guardada (o ninguna en el alta), salvo que el borrador traiga otra: la
     // de antes de ir a Elegir foto o la elegida allí (design.md §3).
@@ -482,7 +493,7 @@ export function crearPantallaFormulario({
     const proponerCaducidad = () => {
       if (fechaElegida) return;
       const desde = fechaCompra.value || fechaLocal(hoy());
-      fechaCaducidad.value = proponerFecha(nombre.value, controles.categoria.value, desde) ?? '';
+      fechaCaducidad.value = proponerFecha(nombre.value, controles.categoria.value, desde, aprendidos) ?? '';
       if (fechaCaducidad.value) limpiarError(form, controles, 'fechaCaducidad');
       actualizarPlazos();
     };
@@ -502,7 +513,7 @@ export function crearPantallaFormulario({
     if (edicion) return;
 
     nombre.addEventListener('input', () => {
-      if (!sitioElegido) controles.categoria.value = plazoDeProducto(nombre.value)?.sitio ?? VALORES_ALTA.categoria;
+      if (!sitioElegido) controles.categoria.value = plazoDeProducto(nombre.value, aprendidos)?.sitio ?? VALORES_ALTA.categoria;
       proponerCaducidad();
     });
     const tocarSitio = () => {
@@ -587,6 +598,20 @@ export function crearPantallaFormulario({
     }
   });
 
+  // Aprende el plazo de un alta con la fecha puesta por el usuario (learned-shelf-life,
+  // "Aprender al guardar un alta"). El producto ya está guardado: un fallo no se muestra.
+  async function aprender({ nombre, fechaCompra, fechaCaducidad, categoria }) {
+    if (!fechaElegida) return;
+    const dias = diasEntre(fechaCompra || fechaLocal(hoy()), fechaCaducidad);
+    const plazo = { nombre, sitio: categoria, dias, origen: 'tu' };
+    if (Object.keys(validarPlazo(plazo)).length > 0) return;
+    try {
+      await almacen.guardarPlazo(plazo);
+    } catch (error) {
+      console.warn('No se pudo aprender el plazo:', error);
+    }
+  }
+
   function activarGuardado({ form, controles, botones, aviso }) {
     let guardando = false;
 
@@ -616,6 +641,7 @@ export function crearPantallaFormulario({
         } else {
           await almacen.crearProducto(datos);
           ultimaTienda.guardar(datos.tienda);
+          await aprender(datos);
         }
         descartarBorrador(clave);
         avisar('Producto guardado');

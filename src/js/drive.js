@@ -4,7 +4,7 @@
 
 import {
   DRIVE_ARCHIVO, DRIVE_CARPETA, DRIVE_CARPETA_FOTOS, FOTO_MAX_BYTES, TIPOS_FOTO_REAL, ARCHIVO_MAX_BYTES,
-  FOTOS_LISTADO_MAX,
+  FOTOS_LISTADO_MAX, DRIVE_PLAZOS,
 } from './constantes.js';
 
 const API = 'https://www.googleapis.com/drive/v3/files';
@@ -44,10 +44,10 @@ export class ErrorFotoNoValida extends Error {
   }
 }
 
-// caducidades.json ocupa más de ARCHIVO_MAX_BYTES (drive-sync, "Tamaño máximo del archivo").
+// El archivo ocupa más de su tope (ARCHIVO_MAX_BYTES, o el de los plazos; drive-sync, "Tamaño máximo del archivo").
 export class ErrorArchivoGrande extends Error {
-  constructor() {
-    super(`El archivo de Drive ocupa más de ${ARCHIVO_MAX_BYTES} bytes`);
+  constructor(maximo = ARCHIVO_MAX_BYTES) {
+    super(`El archivo de Drive ocupa más de ${maximo} bytes`);
     this.name = 'ErrorArchivoGrande';
   }
 }
@@ -174,11 +174,11 @@ export function crearClienteDrive({ token, fetch = globalThis.fetch.bind(globalT
 
     // La versión se lee antes que el contenido: si el archivo cambia en medio, la versión
     // anotada es la antigua y la comprobación antes de subir lo detecta (design.md §5).
-    // Más de ARCHIVO_MAX_BYTES: ErrorArchivoGrande, cortando la descarga al pasar el tope.
-    async leer(id) {
+    // Más de `maximo` bytes: ErrorArchivoGrande, cortando la descarga al pasar el tope.
+    async leer(id, maximo = ARCHIVO_MAX_BYTES) {
       const versionLeida = await version(id);
       const respuesta = await pedir(url(`${API}/${encodeURIComponent(id)}`, { alt: 'media' }), {}, { deArchivo: true });
-      const datos = await leerHasta(respuesta, ARCHIVO_MAX_BYTES, () => new ErrorArchivoGrande());
+      const datos = await leerHasta(respuesta, maximo, () => new ErrorArchivoGrande(maximo));
       return { texto: new TextDecoder().decode(datos), version: versionLeida };
     },
 
@@ -212,6 +212,25 @@ export function crearClienteDrive({ token, fetch = globalThis.fetch.bind(globalT
     async carpetaDeLista(archivoId) {
       const { parents = [] } = await pedirJson(url(`${API}/${encodeURIComponent(archivoId)}`, { fields: 'parents' }), {}, { deArchivo: true });
       return parents[0] ?? null;
+    },
+
+    // Archivos plazos.json de la carpeta de la lista, el más antiguo primero, con su dueño.
+    async buscarPlazos(carpetaId) {
+      const q = `name = '${DRIVE_PLAZOS}' and ${literal(carpetaId)} in parents and trashed = false and mimeType != '${TIPO_CARPETA}'`;
+      const fields = 'files(id,ownedByMe,owners(emailAddress))';
+      const { files = [] } = await pedirJson(url(API, { q, orderBy: 'createdTime', fields }));
+      return files;
+    },
+
+    async crearPlazos(carpetaId, texto) {
+      const metadatos = { name: DRIVE_PLAZOS, mimeType: 'application/json', parents: [carpetaId] };
+      const { tipoContenido, cuerpo } = multipart(metadatos, 'application/json', texto);
+      const { id } = await pedirJson(url(SUBIDA, { uploadType: 'multipart', fields: 'id' }), {
+        method: 'POST',
+        headers: { 'Content-Type': tipoContenido },
+        body: cuerpo,
+      });
+      return id;
     },
 
     // Subcarpeta "fotos" (la más antigua) dentro de `carpetaId`, o null.

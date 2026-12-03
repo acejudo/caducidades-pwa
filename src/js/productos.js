@@ -151,7 +151,7 @@ function validado(campos) {
 
 // `actualizado` nunca retrocede: si `ahora` no es posterior al anterior (misma
 // milésima o reloj atrasado), se usa el anterior + 1 ms (last-write-wins).
-function marcaPosterior(anterior, ahora) {
+export function marcaPosterior(anterior, ahora) {
   const minimo = anterior ? Date.parse(anterior) + 1 : -Infinity;
   return new Date(Math.max(ahora.getTime(), minimo)).toISOString();
 }

@@ -80,6 +80,7 @@ function crearDriveFalso() {
 
   const cliente = {
     buscarListas: () => llamar('buscarListas', () => [...archivos.entries()]
+      .filter(([, a]) => !a.plazos)
       .sort(([, a], [, b]) => a.createdTime.localeCompare(b.createdTime))
       .map(([id, a]) => ({
         id, createdTime: a.createdTime, version: String(a.version), ownedByMe: a.ownedByMe, owners: a.owners, parents: [a.carpeta],
@@ -97,6 +98,17 @@ function crearDriveFalso() {
       const id = `creada-${contador}`;
       archivos.set(id, { texto, version: 1, createdTime: AHORA.toISOString(), ownedByMe: true, owners: [{ emailAddress: PROPIA }], carpeta: 'carpeta-creada' });
       return { id, version: '1' };
+    }),
+    // Plazos aprendidos: van en el mismo mapa, con `plazos: true`.
+    buscarPlazos: (carpeta) => llamar('buscarPlazos', () => [...archivos.entries()]
+      .filter(([, a]) => a.plazos && a.carpeta === carpeta)
+      .sort(([, a], [, b]) => a.createdTime.localeCompare(b.createdTime))
+      .map(([id, a]) => ({ id, ownedByMe: a.ownedByMe, owners: a.owners }))),
+    crearPlazos: (carpeta, texto) => llamar('crearPlazos', () => {
+      contador += 1;
+      const id = `plazos-${contador}`;
+      archivos.set(id, { texto, version: 1, createdTime: AHORA.toISOString(), ownedByMe: true, owners: [{ emailAddress: PROPIA }], carpeta, plazos: true });
+      return id;
     }),
     // Fotos (fotos-reales).
     carpetaDeLista: (id) => llamar('carpetaDeLista', () => archivo(id).carpeta, id),
@@ -894,4 +906,146 @@ prueba('Crear la lista con demasiados productos', async () => {
   igual(confirmaciones.length, 1, 'se preguntó si crear la lista');
   igual(driveFalso.llamadas.includes('crearLista'), false, 'no se crea el archivo');
   igual(estado().error, LISTA_LLENA);
+});
+
+// ---------- Plazos aprendidos (plazos-aprendidos) ----------
+
+const PLAZO = Object.freeze({ nombre: 'Tofu', sitio: 'Nevera', dias: 7, origen: 'tu' });
+const enDrive = (cambios = {}) => ({ ...PLAZO, eliminado: false, actualizado: '2026-11-10T10:00:00.000Z', ...cambios });
+function ponerPlazos(id, plazos, { dueno = PROPIA, createdTime = '2026-11-01T00:00:00.000Z', texto } = {}) {
+  driveFalso.archivos.set(id, {
+    texto: texto ?? JSON.stringify({ version: 1, plazos }), version: 1, createdTime, ownedByMe: dueno === PROPIA,
+    owners: [{ emailAddress: dueno }], carpeta: 'carpeta-lista', plazos: true,
+  });
+}
+const plazosEn = (id) => JSON.parse(driveFalso.archivos.get(id).texto).plazos;
+const plazosLocales = async () => (await storage.listarPlazos()).map((p) => `${p.nombre} ${p.dias}`);
+const creados = () => [...driveFalso.archivos.keys()].filter((id) => id.startsWith('plazos-'));
+
+prueba('Compartir un plazo', async () => {
+  driveFalso.poner('lista', []);
+  await storage.guardarPlazo(PLAZO);
+  await crear().sincronizar();
+  igual(estado().texto, 'Sincronizado');
+  igual(creados().length, 1);
+  await borrarPlazosLocales();
+  await sinc.sincronizar();
+  igualProfundo(await plazosLocales(), ['Tofu 7'], 'otro dispositivo lo recibe');
+});
+
+// Como un dispositivo recién instalado: otra base de datos, con la misma lista.
+async function borrarPlazosLocales() {
+  storage.usarBaseDeDatos(BD_PRUEBAS);
+  await borrarBaseDeDatos(BD_PRUEBAS);
+}
+
+prueba('Sin plazos que compartir', async () => {
+  driveFalso.poner('lista', []);
+  await crear().sincronizar();
+  igual(creados().length, 0);
+  igual(estado().texto, 'Sincronizado');
+});
+
+prueba('Archivo de otra cuenta', async () => {
+  driveFalso.poner('lista', []);
+  ponerPlazos('ajeno', [enDrive({ nombre: 'Ajeno' })], { dueno: 'otro@example.com' });
+  await storage.guardarPlazo(PLAZO);
+  await crear().sincronizar();
+  igual(driveFalso.tocado('ajeno'), false);
+  igual(creados().length, 1);
+  igualProfundo(await plazosLocales(), ['Tofu 7']);
+});
+
+prueba('se usa el más antiguo de una cuenta autorizada', async () => {
+  driveFalso.poner('lista', []);
+  ponerPlazos('nuevo', [enDrive({ dias: 3 })], { createdTime: '2026-11-05T00:00:00.000Z' });
+  ponerPlazos('antiguo', [enDrive({ dias: 5 })], { dueno: 'ana@example.com' });
+  await crear().sincronizar();
+  igualProfundo(await plazosLocales(), ['Tofu 5']);
+  igual(driveFalso.tocado('nuevo'), false);
+});
+
+prueba('Sin carpeta conocida', async () => {
+  driveFalso.poner('lista', []);
+  driveFalso.archivos.get('lista').carpeta = null;
+  await storage.guardarPlazo(PLAZO);
+  await crear().sincronizar();
+  igual(estado().texto, 'Sincronizado');
+  igualProfundo(await plazosLocales(), ['Tofu 7']);
+});
+
+prueba('Plazo cambiado en los dos', async () => {
+  driveFalso.poner('lista', []);
+  ponerPlazos('p', [enDrive({ dias: 3 })]);
+  await storage.guardarPlazo(PLAZO); // más reciente
+  await crear().sincronizar();
+  igualProfundo(await plazosLocales(), ['Tofu 7']);
+  igual(plazosEn('p')[0].dias, 7);
+});
+
+prueba('Baja de un plazo', async () => {
+  driveFalso.poner('lista', []);
+  await storage.guardarPlazosSincronizados([{ ...enDrive(), id: 'tofu|Nevera' }]);
+  ponerPlazos('p', [enDrive({ eliminado: true, actualizado: '2026-11-12T10:00:00.000Z' })]);
+  await crear().sincronizar();
+  igualProfundo(await plazosLocales(), []);
+});
+
+prueba('plazos: el archivo cambia entre la lectura y la escritura', async () => {
+  driveFalso.poner('lista', []);
+  ponerPlazos('p', []);
+  await storage.guardarPlazo(PLAZO);
+  crear();
+  driveFalso.despuesDe('buscarPlazos', () => driveFalso.despuesDe('leer', () => {
+    ponerPlazos('p', [enDrive({ nombre: 'Hummus', dias: 4 })]);
+    driveFalso.archivos.get('p').version = 9;
+  }));
+  await sinc.sincronizar();
+  igualProfundo(plazosEn('p').map((x) => x.nombre).sort(), ['Hummus', 'Tofu']);
+});
+
+prueba('plazos iguales: no se escribe nada', async () => {
+  driveFalso.poner('lista', []);
+  ponerPlazos('p', [enDrive()]);
+  await crear().sincronizar();
+  await sinc.sincronizar();
+  igual(driveFalso.accesos.includes('escribir:p'), false);
+});
+
+prueba('Archivo de plazos dañado', async () => {
+  driveFalso.poner('lista', []);
+  ponerPlazos('p', [], { texto: 'no es json' });
+  await storage.guardarPlazo(PLAZO);
+  await crear().sincronizar();
+  igual(estado().error, 'El archivo de plazos en Drive no es válido.');
+  igual(driveFalso.archivos.get('p').texto, 'no es json');
+  igualProfundo(await plazosLocales(), ['Tofu 7']);
+  driveFalso.despuesDe('buscarPlazos', () => driveFalso.fallar('leer', new drive.ErrorArchivoGrande()));
+  await sinc.sincronizar();
+  igual(estado().error, 'El archivo de plazos en Drive no es válido.', 'demasiado grande');
+});
+
+prueba('Plazos juntos por encima del máximo', async () => {
+  driveFalso.poner('lista', []);
+  ponerPlazos('p', Array.from({ length: 500 }, (_, i) => enDrive({ nombre: `n${i}` })));
+  await storage.guardarPlazo(PLAZO);
+  await crear().sincronizar();
+  igual(estado().error, 'Hay demasiados plazos aprendidos.');
+  igual(plazosEn('p').length, 500);
+  igualProfundo(await plazosLocales(), ['Tofu 7']);
+});
+
+prueba('Fallo solo en los plazos', async () => {
+  for (const fallo of [new drive.ErrorDrive(500), new drive.ErrorNoDisponible(404)]) {
+    driveFalso.poner('lista', [producto('q', { nombre: 'Queso' })]);
+    crear();
+    driveFalso.llamadas.length = 0;
+    driveFalso.fallar('buscarPlazos', fallo);
+    await sinc.sincronizar();
+    igualProfundo(await nombres(), ['Queso']);
+    igual(estado().texto, 'Error al sincronizar');
+    igual(estado().pendiente, true);
+    igual(driveFalso.llamadas.filter((m) => m === 'buscarPlazos').length, 1, 'no busca otra lista');
+    igual(prefs.leer().archivoId, 'lista');
+  }
 });

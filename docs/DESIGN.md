@@ -155,6 +155,7 @@ Jerarquía clara:
 - Sección de sincronización con Google Drive (nube y nombre del servicio en una fila + estado + botón “Sincronizar ahora”)
 - Email de la cuenta conectada
 - Toggle de notificaciones (opcional)
+- Fila “Plazos aprendidos (N)”, que abre una pantalla con “Añadir plazo” y una lista (nombre y “Nevera · 7 días · Tú”); cada plazo se edita o borra en un diálogo
 - Botón “Cerrar sesión”
 - Flecha de volver al Listado en la cabecera
 - En un móvil de 390×740 cabe entero sin hacer scroll, con “Cerrar sesión” justo encima de la zona segura inferior

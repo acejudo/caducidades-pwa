@@ -16,6 +16,7 @@ import { crearSincronizador } from './sincronizador.js';
 import { crearBotonSincronizacion } from './estado-sincronizacion.js';
 import { avisosPorDefecto } from './avisos.js';
 import { crearPantallaAjustes } from './ajustes.js';
+import { crearPantallaPlazos } from './plazos-aprendidos.js';
 
 // ---------- Sincronización con Drive ----------
 
@@ -213,4 +214,6 @@ export const pantallas = {
   elegirFoto: ({ params }) => crearPantallaElegirFoto({ para: params.id ? `editar:${params.id}` : 'nuevo' }).elemento,
 
   ajustes: pantallaAjustes,
+
+  plazos: () => crearPantallaPlazos().elemento,
 };

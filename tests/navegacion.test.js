@@ -35,3 +35,7 @@ describe('app-navigation: sin barra inferior', () => {
     assert.doesNotMatch(opcionesDe('/login'), /padre:/);
   });
 });
+
+test('Ruta de Plazos aprendidos', () => {
+  assert.match(opcionesDe('/ajustes/plazos'), /titulo: 'Plazos aprendidos', padre: '\/ajustes'/);
+});

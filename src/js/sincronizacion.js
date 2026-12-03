@@ -3,7 +3,10 @@
 // Sin DOM, sin red ni almacenamiento: se prueba en Node (tests/sincronizacion.test.js).
 
 import { normalizarProducto, validarProducto, esNombreFotoReal, esIdProducto } from './productos.js';
-import { PRODUCTOS_MAX, MARGEN_FUTURO_MS, ARCHIVO_MAX_BYTES } from './constantes.js';
+import {
+  PRODUCTOS_MAX, MARGEN_FUTURO_MS, ARCHIVO_MAX_BYTES, PLAZOS_MAX, PLAZOS_MAX_BYTES,
+} from './constantes.js';
+import { idPlazo, validarPlazo } from './aprendidos.js';
 import { buscarFoto } from './fotos.js';
 
 export const VERSION_ARCHIVO = 1;
@@ -215,4 +218,62 @@ export function textoEstado({ enLinea, fase, pendiente, tokenVigente }) {
 // no se está sincronizando. Tras un error también, para poder reintentar con un toque.
 export function avisoPendiente({ enLinea, fase, pendiente, tokenVigente }) {
   return Boolean(enLinea && pendiente && !tokenVigente && fase !== 'sincronizando');
+}
+
+// ---------- Plazos aprendidos (plazos-aprendidos, design.md §6) ----------
+
+export class ErrorPlazosNoValidos extends Error {
+  constructor(causa) {
+    super('El archivo de plazos de Drive no es válido');
+    this.name = 'ErrorPlazosNoValidos';
+    this.causa = causa;
+  }
+}
+
+// Los plazos que se iban a guardar y subir superan PLAZOS_MAX o PLAZOS_MAX_BYTES.
+export class ErrorPlazosLlenos extends Error {
+  constructor() {
+    super('Hay demasiados plazos aprendidos');
+    this.name = 'ErrorPlazosLlenos';
+  }
+}
+
+// Plazo del archivo listo para guardar, o null si no es válido. El id no se lee: se calcula.
+function plazoDelArchivo(datos, ahora) {
+  if (!datos || typeof datos !== 'object') return null;
+  const { nombre, sitio, dias, origen, eliminado, actualizado } = datos;
+  if (typeof eliminado !== 'boolean' || !esFechaHora(actualizado)) return null;
+  if (Object.keys(validarPlazo({ nombre, sitio, dias, origen })).length > 0) return null;
+  const futuro = Date.parse(actualizado) > ahora.getTime() + MARGEN_FUTURO_MS;
+  return {
+    plazo: {
+      id: idPlazo(nombre, sitio), nombre: nombre.trim(), sitio, dias, origen, eliminado,
+      actualizado: futuro ? ahora.toISOString() : actualizado,
+    },
+    corregido: futuro,
+  };
+}
+
+// Texto de plazos.json → { plazos, corregidos }. Lanza ErrorPlazosNoValidos.
+export function leerPlazos(texto, ahora = new Date()) {
+  let archivo;
+  try {
+    archivo = JSON.parse(texto);
+  } catch (causa) {
+    throw new ErrorPlazosNoValidos(causa);
+  }
+  if (archivo?.version !== VERSION_ARCHIVO || !Array.isArray(archivo.plazos) || archivo.plazos.length > PLAZOS_MAX) {
+    throw new ErrorPlazosNoValidos();
+  }
+  const leidos = archivo.plazos.map((datos) => plazoDelArchivo(datos, ahora)).filter(Boolean);
+  return { plazos: leidos.map((l) => l.plazo), corregidos: leidos.filter((l) => l.corregido).length };
+}
+
+// Texto del archivo, con los mismos límites que al leerlo. Lanza ErrorPlazosLlenos.
+export function prepararPlazos(plazos, ahora = new Date()) {
+  if (plazos.length > PLAZOS_MAX) throw new ErrorPlazosLlenos();
+  const ordenados = [...plazos].sort((a, b) => porNombre(a.id, b.id));
+  const texto = JSON.stringify({ version: VERSION_ARCHIVO, ultimaActualizacion: ahora.toISOString(), plazos: ordenados });
+  if (new TextEncoder().encode(texto).byteLength > PLAZOS_MAX_BYTES) throw new ErrorPlazosLlenos();
+  return texto;
 }

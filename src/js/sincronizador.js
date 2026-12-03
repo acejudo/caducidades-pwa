@@ -7,13 +7,16 @@
 import {
   listarTodos, guardarSincronizados, cambiosLocales,
   listarFotos, guardarFoto, obtenerFoto, marcarFotoSubida, borrarFoto,
+  listarTodosLosPlazos, guardarPlazosSincronizados,
 } from './storage.js';
 import {
   crearClienteDrive, ErrorRed, ErrorToken, ErrorNoDisponible, ErrorArchivoGrande,
 } from './drive.js';
 import {
   leerArchivo, prepararArchivo, purgar, planificar, planificarFotos, textoEstado, ErrorArchivoNoValido, ErrorListaLlena,
+  leerPlazos, prepararPlazos, ErrorPlazosNoValidos, ErrorPlazosLlenos,
 } from './sincronizacion.js';
+import { PLAZOS_MAX_BYTES } from './constantes.js';
 import { confirmar as confirmarDialogo } from './dialogo.js';
 
 const CLAVE_PREFERENCIAS = 'caducidades.sincronizacion';
@@ -26,6 +29,8 @@ export const MENSAJES = Object.freeze({
   archivo: 'El archivo de la lista en Drive no es válido. No se ha cambiado nada.',
   // Las bajas cuentan hasta la purga: no se aconseja eliminar productos (design.md §2).
   listaLlena: 'La lista ha llegado al máximo de productos que admite la app. No se ha cambiado nada.',
+  plazos: 'El archivo de plazos en Drive no es válido.',
+  plazosLlenos: 'Hay demasiados plazos aprendidos.',
   permiso: 'Hace falta permitir el acceso a Google Drive.',
   // Se completa con el email de la sesión (user-auth, "Renovación con la misma cuenta").
   otraCuenta: 'La cuenta de Google elegida no es la de la sesión.',
@@ -60,6 +65,8 @@ export function preferenciasLocales(clave = CLAVE_PREFERENCIAS) {
 function mensajeDe(error) {
   if (error instanceof ErrorRed) return MENSAJES.red;
   if (error instanceof ErrorArchivoNoValido || error instanceof ErrorArchivoGrande) return MENSAJES.archivo;
+  if (error instanceof ErrorPlazosNoValidos) return MENSAJES.plazos;
+  if (error instanceof ErrorPlazosLlenos) return MENSAJES.plazosLlenos;
   if (error instanceof ErrorListaLlena) return MENSAJES.listaLlena;
   return MENSAJES.drive;
 }
@@ -68,6 +75,7 @@ export function crearSincronizador({
   auth,
   almacen = {
     listarTodos, guardarSincronizados, cambiosLocales, listarFotos, guardarFoto, obtenerFoto, marcarFotoSubida, borrarFoto,
+    listarTodosLosPlazos, guardarPlazosSincronizados,
   },
   crearDrive = (token) => crearClienteDrive({ token }),
   red = { enLinea: () => navigator.onLine, objetivo: window },
@@ -85,7 +93,7 @@ export function crearSincronizador({
   let otraVez = false;
   let otraVezAPeticion = false;
   let cambioDurante = false;
-  let enFaseFotos = false;
+  let listaAlDia = false;
   let preguntadoCrear = false;
   let preguntadoLista = false;
   let espera = null;
@@ -251,14 +259,57 @@ export function crearSincronizador({
     }
   }
 
+  // ---------- Plazos aprendidos (plazos-aprendidos, design.md §6) ----------
+
+  async function sincronizarPlazos(drive, archivoId) {
+    const carpetaId = await carpetaDeLista(drive, archivoId);
+    if (!carpetaId) return; // sin carpeta no hay dónde compartirlos
+    let id = null;
+    for (const archivo of await drive.buscarPlazos(carpetaId)) {
+      if ((await duenoAutorizado(archivo)) !== null) {
+        id = archivo.id;
+        break;
+      }
+    }
+    if (!id) {
+      const locales = purgar(await almacen.listarTodosLosPlazos(), ahora());
+      if (locales.length > 0) await drive.crearPlazos(carpetaId, prepararPlazos(locales, ahora()));
+      return;
+    }
+    for (let intento = 0; intento < INTENTOS_SUBIDA; intento += 1) {
+      const { texto, version } = await drive.leer(id, PLAZOS_MAX_BYTES);
+      const { plazos: remotos, corregidos } = leerPlazos(texto, ahora());
+      const plan = planificar(await almacen.listarTodosLosPlazos(), remotos, ahora());
+      const archivo = prepararPlazos(plan.resultado, ahora());
+      if (plan.cambiaLocal) await almacen.guardarPlazosSincronizados(plan.resultado, plan.idsPurgados);
+      if (!plan.hayQueSubir && corregidos === 0) return;
+      if ((await drive.version(id)) !== version) continue;
+      await drive.escribir(id, archivo);
+      return;
+    }
+    throw new Error('El archivo de plazos de Drive cambia continuamente');
+  }
+
+  // Un archivo de plazos no disponible no significa que falte la lista: no se busca otra.
+  async function fasePlazos(drive, archivoId) {
+    try {
+      await sincronizarPlazos(drive, archivoId);
+    } catch (causa) {
+      if (causa instanceof ErrorNoDisponible) throw new Error('El archivo de plazos no está disponible');
+      if (causa instanceof ErrorArchivoGrande) throw new ErrorPlazosNoValidos(causa);
+      throw causa;
+    }
+  }
+
   async function sincronizarCon(drive, aPeticion) {
     let id = datos.archivoId;
     for (let intento = 0; ; intento += 1) {
       try {
         id ??= await localizar(drive, aPeticion);
         await sincronizarArchivo(drive, id);
-        enFaseFotos = true;
+        listaAlDia = true;
         await sincronizarFotos(drive, id);
+        await fasePlazos(drive, id);
         return;
       } catch (causa) {
         // El archivo recordado se borró o se dejó de compartir: se busca otra vez (una).
@@ -300,7 +351,7 @@ export function crearSincronizador({
     fase = 'sincronizando';
     error = null;
     cambioDurante = false;
-    enFaseFotos = false;
+    listaAlDia = false;
     notificar();
     try {
       await sincronizarCon(crearDrive(() => auth.tokenVigente()), aPeticion);
@@ -318,8 +369,8 @@ export function crearSincronizador({
         console.error('No se pudo sincronizar con Google Drive:', causa);
         fase = 'error';
         error = mensajeDe(causa);
-        // La lista se sincronizó pero quedan fotos por subir: siguen pendientes.
-        if (enFaseFotos) guardar({ pendiente: true });
+        // La lista se sincronizó pero quedan fotos o plazos: siguen pendientes.
+        if (listaAlDia) guardar({ pendiente: true });
       }
     }
     notificar();

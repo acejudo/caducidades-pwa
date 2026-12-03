@@ -28,6 +28,8 @@ const SHELL_FILES = [
   './js/formulario.js',
   './js/fotos.js',
   './js/plazos.js',
+  './js/aprendidos.js',
+  './js/plazos-aprendidos.js',
   './js/ultima-tienda.js',
   './js/sincronizacion.js',
   './js/sincronizador.js',

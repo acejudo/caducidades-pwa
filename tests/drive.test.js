@@ -428,3 +428,31 @@ describe('Tope del listado de fotos', () => {
     assert.equal(peticiones[0].url.searchParams.get('orderBy'), 'createdTime desc');
   });
 });
+
+describe('Archivo de plazos en Drive', () => {
+  test('buscarPlazos pide plazos.json de la carpeta, con su dueño y el más antiguo primero', async () => {
+    regla(() => true, () => json({ files: [{ id: 'p' }] }));
+    assert.deepEqual(await cliente().buscarPlazos("car'peta"), [{ id: 'p' }]);
+    const { searchParams } = peticiones[0].url;
+    const q = searchParams.get('q');
+    assert.match(q, /name = 'plazos\.json'/);
+    assert.ok(q.includes("'car\\'peta' in parents"), q);
+    assert.match(q, /trashed = false/);
+    assert.equal(searchParams.get('orderBy'), 'createdTime');
+    assert.match(searchParams.get('fields'), /ownedByMe,owners\(emailAddress\)/);
+  });
+
+  test('crearPlazos crea el archivo en la carpeta', async () => {
+    regla((p) => p.metodo === 'POST', () => json({ id: 'nuevo' }));
+    assert.equal(await cliente().crearPlazos('carpeta', '{"version":1}'), 'nuevo');
+    const cuerpo = String(peticiones[0].cuerpo);
+    assert.ok(cuerpo.includes('"plazos.json"') && cuerpo.includes('"carpeta"') && cuerpo.includes('{"version":1}'));
+  });
+
+  test('leer con un tope propio', async () => {
+    regla((p) => p.url.searchParams.get('alt') === 'media', () => new Response('x'.repeat(50)));
+    regla(() => true, () => json({ version: '1' }));
+    await assert.rejects(cliente().leer('p', 10), (e) => e.name === 'ErrorArchivoGrande');
+    assert.equal((await cliente().leer('p', 50)).texto.length, 50);
+  });
+});

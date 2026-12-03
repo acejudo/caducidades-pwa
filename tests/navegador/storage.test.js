@@ -67,7 +67,7 @@ prueba('tras la primera operación existe el almacén productos', async () => {
   storage.usarBaseDeDatos(BD_PRUEBAS); // suelta la conexión de storage.js
   const bd = await abrirDirecto();
   try {
-    igual(bd.version, 2, 'versión');
+    igual(bd.version, 3, 'versión');
     verdadero(bd.objectStoreNames.contains('productos'), 'falta el almacén productos');
     verdadero(bd.objectStoreNames.contains('fotos'), 'falta el almacén fotos');
   } finally {
@@ -485,4 +485,88 @@ prueba('Edición con el máximo alcanzado', async () => {
   igual(editado.cantidad, 3);
   await storage.eliminarProducto('relleno-8');
   igual((await leerDirecto('relleno-8')).eliminado, true);
+});
+
+// ---------- Plazos aprendidos ----------
+
+const TOFU = Object.freeze({ nombre: 'Tofu', sitio: 'Nevera', dias: 7, origen: 'tu' });
+
+prueba('Plazo conservado', async () => {
+  await storage.guardarPlazo(TOFU);
+  storage.usarBaseDeDatos(BD_PRUEBAS); // como cerrar y volver a abrir la app
+  const [p] = await storage.listarPlazos();
+  igual(p.nombre, 'Tofu');
+  igual(p.dias, 7);
+});
+
+prueba('el mismo nombre y sitio se actualiza', async () => {
+  await storage.guardarPlazo(TOFU);
+  await storage.guardarPlazo({ ...TOFU, nombre: 'tofus', dias: 9 });
+  igualProfundo((await storage.listarPlazos()).map((p) => p.dias), [9]);
+});
+
+prueba('cambiar el sitio sustituye el plazo', async () => {
+  const p = await storage.guardarPlazo(TOFU);
+  await storage.guardarPlazo({ ...TOFU, sitio: 'Congelador', dias: 90 }, { sustituye: p.id });
+  igualProfundo((await storage.listarPlazos()).map((x) => `${x.sitio} ${x.dias}`), ['Congelador 90']);
+  igual((await storage.listarTodosLosPlazos()).length, 2, 'el anterior queda como baja');
+});
+
+prueba('Aviso al cambiar un plazo', async () => {
+  const { avisos, dejar } = escucharCambios();
+  try {
+    const p = await storage.guardarPlazo(TOFU);
+    igual(avisos.length, 1);
+    await storage.borrarPlazo(p.id);
+    igual(avisos.length, 2);
+    igualProfundo(await storage.listarPlazos(), []);
+    igual((await storage.listarTodosLosPlazos())[0].eliminado, true);
+    await storage.guardarPlazosSincronizados([{ ...p, dias: 5, actualizado: '2099-01-01T00:00:00.000Z' }]);
+    igual(avisos.length, 2, 'lo de Drive no avisa');
+    igual((await storage.listarPlazos())[0].dias, 5);
+  } finally {
+    dejar();
+  }
+});
+
+prueba('lo que llega de Drive no pisa un cambio más reciente', async () => {
+  const p = await storage.guardarPlazo(TOFU);
+  await storage.guardarPlazosSincronizados([{ ...p, dias: 2, actualizado: '2020-01-01T00:00:00.000Z' }]);
+  igual((await storage.listarPlazos())[0].dias, 7);
+});
+
+prueba('las bajas purgadas se quitan', async () => {
+  const p = await storage.guardarPlazo(TOFU);
+  await storage.borrarPlazo(p.id);
+  await storage.guardarPlazosSincronizados([], [p.id]);
+  igualProfundo(await storage.listarTodosLosPlazos(), []);
+});
+
+prueba('Migrar desde la versión 2', async () => {
+  storage.usarBaseDeDatos(BD_PRUEBAS);
+  await new Promise((resolver, rechazar) => {
+    const peticion = indexedDB.open(BD_PRUEBAS, 2);
+    peticion.onupgradeneeded = () => {
+      peticion.result.createObjectStore('productos', { keyPath: 'id' }).put({ ...remoto('v2-leche'), nombre: 'Leche' });
+      peticion.result.createObjectStore('fotos', { keyPath: 'nombre' })
+        .put({ nombre: FOTO, blob: new Blob(['x'], { type: 'image/webp' }), subida: true, creada: '2026-11-10T10:00:00.000Z' });
+    };
+    peticion.onsuccess = () => { peticion.result.close(); resolver(); };
+    peticion.onerror = () => rechazar(peticion.error);
+  });
+  igualProfundo((await storage.listarProductos()).map((p) => p.nombre), ['Leche']);
+  verdadero(await storage.obtenerFoto(FOTO), 'conserva la foto');
+  await storage.guardarPlazo(TOFU);
+  igual((await storage.listarPlazos()).length, 1);
+});
+
+prueba('Plazos al máximo en el dispositivo', async () => {
+  const muchos = Array.from({ length: 499 }, (_, i) => ({
+    ...TOFU, id: `n${i}|Nevera`, nombre: `n${i}`, eliminado: i < 5, actualizado: '2026-11-10T10:00:00.000Z',
+  }));
+  await storage.guardarPlazosSincronizados(muchos);
+  await storage.guardarPlazo(TOFU);
+  await rechaza(storage.guardarPlazo({ ...TOFU, nombre: 'Seitán' }), storage.ErrorLimitePlazos);
+  await storage.guardarPlazo({ ...TOFU, dias: 8 });
+  igual((await storage.listarTodosLosPlazos()).length, 500);
 });
