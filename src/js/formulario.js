@@ -15,6 +15,7 @@ import { confirmar as confirmarDialogo } from './dialogo.js';
 import { el, icono } from './utils.js';
 import { leerBorrador, guardarBorrador, descartarBorrador } from './borradores.js';
 import { fotoDeProducto, sugerirFoto } from './fotos.js';
+import { plazoDeProducto, proponerFecha } from './plazos.js';
 import { pintarFoto } from './fotos-reales.js';
 import { mostrarAviso, conIndicadorDeCarga } from './feedback.js';
 
@@ -95,8 +96,9 @@ function activarQuitarFecha({ fechaCompra }, { quitarFecha }) {
 // Plazos rápidos bajo la fecha de caducidad (product-form, "Plazos rápidos de caducidad";
 // design.md §4): cada botón pone hoy + su plazo y lanza input y change (así se limpia el
 // error y se guarda en el borrador). Está marcado el plazo que da la fecha actual, y junto
-// a la etiqueta se ve cuánto falta, con el color de su urgencia.
-function activarPlazos({ fechaCaducidad }, { plazos, ayudaCaducidad: ayuda }, hoy) {
+// a la etiqueta se ve cuánto falta, con el color de su urgencia, y "Estimada" si la fecha es
+// la propuesta. Devuelve la función que lo actualiza, para llamarla al proponer una fecha.
+function activarPlazos({ fechaCaducidad }, { plazos, ayudaCaducidad: ayuda }, hoy, esEstimada) {
   const actualizar = () => {
     const valor = fechaCaducidad.value;
     const base = fechaLocal(hoy());
@@ -105,7 +107,7 @@ function activarPlazos({ fechaCaducidad }, { plazos, ayudaCaducidad: ayuda }, ho
     });
     const valida = esFechaValida(valor);
     const dias = valida ? diasRestantes(valor, hoy()) : null;
-    ayuda.textContent = valida ? textoRelativo(dias) : '';
+    ayuda.textContent = valida ? `${esEstimada() ? 'Estimada · ' : ''}${textoRelativo(dias)}` : '';
     for (const nivel of ['rojo', 'naranja', 'verde']) {
       ayuda.classList.toggle(`urgencia-texto--${nivel}`, valida && nivelUrgencia(dias) === nivel);
     }
@@ -118,6 +120,7 @@ function activarPlazos({ fechaCaducidad }, { plazos, ayudaCaducidad: ayuda }, ho
   fechaCaducidad.addEventListener('input', actualizar);
   fechaCaducidad.addEventListener('change', actualizar);
   actualizar();
+  return actualizar;
 }
 
 // Notas plegadas (product-form, "Notas plegadas"; design.md §6): "Añadir notas" muestra el
@@ -365,6 +368,9 @@ export function crearPantallaFormulario({
   let imagenActual = null;
   // true si la foto actual la eligió el usuario o es la guardada del producto (design.md §2).
   let fotoElegida = false;
+  // true si el sitio y la fecha de caducidad los puso el usuario: el alta no los propone.
+  let sitioElegido = false;
+  let fechaElegida = false;
   let estadoInicial = '';
 
   function pintarEstado(titulo, accion) {
@@ -402,6 +408,9 @@ export function crearPantallaFormulario({
     // Si la foto la eligió el usuario (o es la que ya tenía el producto), el nombre no la
     // cambia (design.md §2). Un borrador con foto y sin la marca viene de Elegir foto.
     fotoElegida = borrador?.fotoElegida ?? (borrador?.foto ? true : fotoGuardada.tipo !== 'ninguna');
+    // Unos valores de borrador sin la marca se tratan como del usuario: no se pierden.
+    sitioElegido = edicion || (borrador?.sitioElegido ?? Boolean(borrador?.valores?.categoria));
+    fechaElegida = edicion || (borrador?.fechaElegida ?? Boolean(borrador?.valores?.fechaCaducidad));
     const partes = construirFormulario(valores, {
       edicion, hrefFoto, foto: fotoActual, imagen: imagenActual, obtenerFoto: almacen.obtenerFoto,
     });
@@ -411,7 +420,7 @@ export function crearPantallaFormulario({
     aplicarValores(partes.controles, borrador?.valores);
     activarCantidad(partes.controles, partes.botones);
     activarQuitarFecha(partes.controles, partes.botones);
-    activarPlazos(partes.controles, partes, hoy);
+    activarPropuestas(partes);
     activarNotas(partes.controles, partes.notasPlegadas);
     activarGuardado(partes);
     prepararVolver(partes);
@@ -422,6 +431,8 @@ export function crearPantallaFormulario({
       valores: leerValores(partes.controles),
       foto: fotoActual,
       fotoElegida,
+      sitioElegido,
+      fechaElegida,
       ...(imagenActual && { imagen: imagenActual }),
     }));
     elemento.replaceChildren(partes.form);
@@ -442,6 +453,43 @@ export function crearPantallaFormulario({
       imagenActual = null;
       miniatura.repintar(fotoActual);
     });
+  }
+
+  // Sitio y fecha de caducidad propuestos por el nombre en el alta (product-form, "Sitio
+  // propuesto en el alta" y "Fecha de caducidad propuesta"). La propuesta se escribe sin
+  // lanzar eventos: los eventos de esos campos significan que los ha tocado el usuario.
+  function activarPropuestas(partes) {
+    const { form, controles } = partes;
+    const { nombre, fechaCompra, fechaCaducidad } = controles;
+    const marcarFecha = () => { fechaElegida = true; };
+    // Antes que activarPlazos, para que el texto ya no diga "Estimada".
+    fechaCaducidad.addEventListener('input', marcarFecha);
+    fechaCaducidad.addEventListener('change', marcarFecha);
+    const actualizarPlazos = activarPlazos(controles, partes, hoy, () => !fechaElegida);
+    if (edicion) return;
+
+    const proponerCaducidad = () => {
+      if (fechaElegida) return;
+      const desde = fechaCompra.value || fechaLocal(hoy());
+      fechaCaducidad.value = proponerFecha(nombre.value, controles.categoria.value, desde) ?? '';
+      if (fechaCaducidad.value) limpiarError(form, controles, 'fechaCaducidad');
+      actualizarPlazos();
+    };
+    nombre.addEventListener('input', () => {
+      if (!sitioElegido) controles.categoria.value = plazoDeProducto(nombre.value)?.sitio ?? VALORES_ALTA.categoria;
+      proponerCaducidad();
+    });
+    const tocarSitio = () => {
+      sitioElegido = true;
+      proponerCaducidad();
+    };
+    // `click` también salta al tocar la opción que ya estaba marcada.
+    for (const radio of controles.categoria) {
+      radio.addEventListener('click', tocarSitio);
+      radio.addEventListener('change', tocarSitio);
+    }
+    fechaCompra.addEventListener('input', proponerCaducidad);
+    fechaCompra.addEventListener('change', proponerCaducidad);
   }
 
   function aplicarValores(controles, valores = {}) {

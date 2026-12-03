@@ -42,3 +42,35 @@ export const PLAZOS = Object.freeze([
   Object.freeze({ texto: '+2 semanas', dias: 14 }),
   Object.freeze({ texto: '+1 mes', meses: 1 }),
 ]);
+
+// Sitio habitual y días que dura en cada sitio desde la compra, por id de la foto
+// predeterminada (shelf-life, "Sitio habitual y plazos").
+const plazoProducto = (sitio, dias) => Object.freeze({ sitio, dias: Object.freeze(dias) });
+export const PLAZOS_PRODUCTO = Object.freeze({
+  yogur: plazoProducto('Nevera', { Nevera: 21 }),
+  leche: plazoProducto('Nevera', { Nevera: 7, Despensa: 90 }),
+  queso: plazoProducto('Nevera', { Nevera: 21 }),
+  huevos: plazoProducto('Nevera', { Nevera: 28 }),
+  mantequilla: plazoProducto('Nevera', { Nevera: 60, Congelador: 180 }),
+  pollo: plazoProducto('Nevera', { Nevera: 2, Congelador: 180 }),
+  carne: plazoProducto('Nevera', { Nevera: 3, Congelador: 180 }),
+  salmon: plazoProducto('Nevera', { Nevera: 2, Congelador: 90 }),
+  embutido: plazoProducto('Nevera', { Nevera: 14 }),
+  manzana: plazoProducto('Nevera', { Nevera: 30, Despensa: 14 }),
+  platano: plazoProducto('Despensa', { Despensa: 5 }),
+  tomate: plazoProducto('Nevera', { Nevera: 7, Despensa: 5 }),
+  lechuga: plazoProducto('Nevera', { Nevera: 5 }),
+  zanahoria: plazoProducto('Nevera', { Nevera: 21 }),
+  pan: plazoProducto('Despensa', { Despensa: 3, Congelador: 90 }),
+  arroz: plazoProducto('Despensa', { Despensa: 365 }),
+  pasta: plazoProducto('Despensa', { Despensa: 365 }),
+  conserva: plazoProducto('Despensa', { Despensa: 730 }),
+  zumo: plazoProducto('Nevera', { Nevera: 5, Despensa: 180 }),
+});
+
+// Palabras, en singular y masculino, con las que un nombre no propone sitio ni fecha: el
+// alimento dura algo muy distinto (shelf-life, "Nombres que no proponen nada").
+export const SIN_PLAZO = Object.freeze([
+  'ahumado', 'caldo', 'concentrado', 'condensado', 'crema', 'croqueta', 'diente', 'fresco', 'frito', 'helado',
+  'molde', 'polvo', 'rallado', 'salsa', 'seco', 'sopa', 'tostado', 'triturado', 'con leche',
+]);

@@ -499,6 +499,163 @@ prueba('plazos con el tamaño táctil mínimo', async () => {
   }
 });
 
+// ---------- Sitio y fecha propuestos en el alta (plazos-por-producto) ----------
+
+const HOY_PLAZOS = () => new Date(2026, 11, 3, 12);
+const montarAlta = () => montar({ hoy: HOY_PLAZOS });
+const caducidad = (raiz) => control(raiz, 'fechaCaducidad').value;
+const tocarSitio = (raiz, sitio) => raiz.querySelector(`input[name="categoria"][value="${sitio}"]`).click();
+
+prueba('Sitio habitual', async () => {
+  const raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Arroz');
+  igual(valor(raiz, 'categoria'), 'Despensa');
+});
+
+prueba('Nombre sin propuesta', async () => {
+  const raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Arroz');
+  igual(valor(raiz, 'categoria'), 'Despensa');
+  escribir(raiz, 'nombre', 'Kiwi');
+  igual(valor(raiz, 'categoria'), 'Nevera');
+  igual(caducidad(raiz), '');
+});
+
+prueba('Sitio elegido a mano', async () => {
+  const raiz = await montarAlta();
+  tocarSitio(raiz, 'Nevera');
+  escribir(raiz, 'nombre', 'Arroz');
+  igual(valor(raiz, 'categoria'), 'Nevera');
+});
+
+prueba('La edición no propone', async () => {
+  const p = await storage.crearProducto(COMPLETO);
+  const raiz = await montar({ id: p.id, hoy: HOY_PLAZOS });
+  escribir(raiz, 'nombre', 'Arroz');
+  igual(valor(raiz, 'categoria'), 'Congelador');
+  igual(caducidad(raiz), '2026-11-30');
+  verdadero(!ayudaFecha(raiz).textContent.includes('Estimada'));
+});
+
+prueba('Fecha según el nombre', async () => {
+  const raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Pechuga de pollo');
+  igual(caducidad(raiz), '2026-12-05');
+});
+
+prueba('Cambiar el sitio', async () => {
+  const raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Pechuga de pollo');
+  tocarSitio(raiz, 'Congelador');
+  igual(caducidad(raiz), '2027-06-01');
+});
+
+prueba('Cambiar la fecha de compra', async () => {
+  const raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Pollo');
+  escribir(raiz, 'fechaCompra', '2026-12-02');
+  igual(caducidad(raiz), '2026-12-04');
+  quitarFecha(raiz).click();
+  igual(caducidad(raiz), '2026-12-05');
+});
+
+prueba('Sin plazo en el sitio', async () => {
+  const raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Pan');
+  igual(caducidad(raiz), '2026-12-06');
+  tocarSitio(raiz, 'Nevera');
+  igual(caducidad(raiz), '');
+  igual(ayudaFecha(raiz).textContent, '');
+});
+
+prueba('Fecha del usuario', async () => {
+  let raiz = await montarAlta();
+  plazo(raiz, '+1 semana').click();
+  escribir(raiz, 'nombre', 'Pollo');
+  tocarSitio(raiz, 'Congelador');
+  igual(caducidad(raiz), '2026-12-10');
+  raiz = await montarAlta();
+  escribir(raiz, 'fechaCaducidad', '2026-12-20');
+  escribir(raiz, 'nombre', 'Pollo');
+  igual(caducidad(raiz), '2026-12-20');
+  igual(ayudaFecha(raiz).textContent, 'En 17 días');
+});
+
+prueba('Fecha vaciada por el usuario', async () => {
+  const raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Pollo');
+  igual(caducidad(raiz), '2026-12-05');
+  escribir(raiz, 'fechaCaducidad', '');
+  escribir(raiz, 'nombre', 'Arroz');
+  igual(caducidad(raiz), '');
+});
+
+prueba('Propuesta y error', async () => {
+  const raiz = await montarAlta();
+  guardar(raiz).click();
+  await esperarA(() => visible(errorDe(raiz, 'fechaCaducidad')));
+  escribir(raiz, 'nombre', 'Pollo');
+  igual(visible(errorDe(raiz, 'fechaCaducidad')), false);
+  igual(control(raiz, 'fechaCaducidad').hasAttribute('aria-invalid'), false);
+});
+
+prueba('Marca de estimada', async () => {
+  const raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Pollo');
+  igual(ayudaFecha(raiz).textContent, 'Estimada · En 2 días');
+  plazo(raiz, '+3 días').click();
+  igual(ayudaFecha(raiz).textContent, 'En 3 días');
+});
+
+prueba('La marca no se guarda', async () => {
+  const raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Pollo');
+  guardar(raiz).click();
+  await esperarA(() => navegaciones.length > 0);
+  const [p] = await storage.listarProductos();
+  igual(p.fechaCaducidad, '2026-12-05');
+  igualProfundo(Object.keys(p).sort(), ['actualizado', 'cantidad', 'categoria', 'eliminado', 'fechaCaducidad', 'fechaCompra', 'foto', 'id', 'nombre', 'notas', 'unidad']);
+});
+
+prueba('Volver con una propuesta', async () => {
+  let raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Pollo');
+  raiz.querySelector('a.miniatura-foto').click();
+  raiz = await montarAlta();
+  igual(ayudaFecha(raiz).textContent, 'Estimada · En 2 días');
+  escribir(raiz, 'nombre', 'Arroz');
+  igual(valor(raiz, 'categoria'), 'Despensa');
+  igual(caducidad(raiz), '2027-12-03');
+});
+
+prueba('Volver con valores del usuario', async () => {
+  let raiz = await montarAlta();
+  tocarSitio(raiz, 'Congelador');
+  plazo(raiz, '+1 semana').click();
+  raiz.querySelector('a.miniatura-foto').click();
+  raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Arroz');
+  igual(valor(raiz, 'categoria'), 'Congelador');
+  igual(caducidad(raiz), '2026-12-10');
+});
+
+prueba('la fecha estimada cabe en una línea a 360 px', async () => {
+  const ancho = zonaMovilFormulario.style.width;
+  try {
+    const raiz = await montarEnMovil({ hoy: HOY_PLAZOS });
+    zonaMovilFormulario.style.width = '360px';
+    escribir(raiz, 'nombre', 'Conserva');
+    igual(ayudaFecha(raiz).textContent, 'Estimada · En 730 días');
+    const alto = parseFloat(getComputedStyle(ayudaFecha(raiz)).lineHeight) || 24;
+    for (const nodo of [ayudaFecha(raiz), raiz.querySelector('label[for="campo-fechaCaducidad"]')]) {
+      verdadero(nodo.getBoundingClientRect().height <= alto * 1.5, `mide ${nodo.getBoundingClientRect().height} px`);
+    }
+  } finally {
+    zonaMovilFormulario.style.width = ancho;
+    zonaMovilFormulario.replaceChildren();
+  }
+});
+
 // ---------- Botones de cantidad ----------
 
 const restar = (raiz) => raiz.querySelector('[data-accion="restar"]');
@@ -655,7 +812,7 @@ prueba('Corregir un campo', async () => {
   const raiz = await montar();
   guardar(raiz).click();
   await esperarA(() => visible(errorDe(raiz, 'nombre')));
-  escribir(raiz, 'nombre', 'Leche');
+  escribir(raiz, 'nombre', 'Kiwi');
   igual(visible(errorDe(raiz, 'nombre')), false, 'desaparece el del nombre');
   igual(control(raiz, 'nombre').hasAttribute('aria-invalid'), false);
   igual(visible(errorDe(raiz, 'fechaCaducidad')), true, 'sigue el de la fecha');
