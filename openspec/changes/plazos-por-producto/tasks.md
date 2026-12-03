@@ -16,12 +16,19 @@
 - [x] 3.2 Verde (design §3 y §4): texto, borrador y, si hace falta, CSS. Verificar con `npm run test:navegador` en verde.
 - [x] 3.3 Actualizar `docs/SPEC.md` §5.2 y `docs/DESIGN.md` §5.2; verificar que describen la propuesta y la marca "Estimada".
 
-## 4. Verificación final
+## 4. Quitar la fecha de caducidad (navegador)
 
-- [x] 4.1 `npm test` y `npm run test:navegador` en verde.
-- [x] 4.2 Captura de `producto/nuevo` con `captura-app.mjs --alto 740`, escribiendo "Pechuga de pollo" y tocando "Congelador": sin scroll ni errores de consola o CSP.
-- [x] 4.3 Repasar el diff con la regla de `CLAUDE.md` antes del *commit*.
-- [ ] 4.4 Manual (usuario), tras desplegar y abrir y cerrar la app: al escribir "Pollo" salen Nevera y la fecha estimada; al cambiar el sitio cambia la fecha; una fecha puesta a mano no cambia.
+- [x] 4.1 Rojo: los escenarios de "Quitar la fecha de caducidad", con `styles.css` en el de 360 px. Comprobar que las pruebas actuales de la ✕ de la fecha de compra buscan la suya. Verificar que fallan los nuevos con `npm run test:navegador`.
+- [x] 4.2 Verde (design §5): botón y comportamiento en `formulario.js`; `docs/SPEC.md` §5.2 y `docs/DESIGN.md` §5.2. Verificar con `npm run test:navegador` en verde, incluidos "Alta sin scroll" y "Edición sin scroll".
+
+## 5. Verificación final
+
+- [x] 5.1 `npm test` y `npm run test:navegador` en verde.
+- [x] 5.2 Captura de `producto/nuevo` con `captura-app.mjs --alto 740`, escribiendo "Pechuga de pollo" y tocando "Congelador": sin scroll ni errores de consola o CSP.
+- [x] 5.3 Repasar el diff con la regla de `CLAUDE.md` antes del *commit*.
+- [x] 5.4 Manual (usuario), tras desplegar y abrir y cerrar la app: al escribir "Pollo" salen Nevera y la fecha estimada; al cambiar el sitio cambia la fecha; una fecha puesta a mano no cambia.
+
+- [ ] 5.5 Manual (usuario), tras desplegar de nuevo: la ✕ quita una fecha puesta a mano y, con "Pollo", vuelve la estimada.
 
 ## Workflow follow-up
 

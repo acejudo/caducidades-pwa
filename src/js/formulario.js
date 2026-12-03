@@ -98,9 +98,10 @@ function activarQuitarFecha({ fechaCompra }, { quitarFecha }) {
 // error y se guarda en el borrador). Está marcado el plazo que da la fecha actual, y junto
 // a la etiqueta se ve cuánto falta, con el color de su urgencia, y "Estimada" si la fecha es
 // la propuesta. Devuelve la función que lo actualiza, para llamarla al proponer una fecha.
-function activarPlazos({ fechaCaducidad }, { plazos, ayudaCaducidad: ayuda }, hoy, esEstimada) {
+function activarPlazos({ fechaCaducidad }, { plazos, ayudaCaducidad: ayuda, botones }, hoy, esEstimada) {
   const actualizar = () => {
     const valor = fechaCaducidad.value;
+    botones.quitarCaducidad.disabled = !valor;
     const base = fechaLocal(hoy());
     plazos.forEach((boton, i) => {
       boton.setAttribute('aria-pressed', String(Boolean(valor) && sumarPlazo(base, PLAZOS[i]) === valor));
@@ -204,6 +205,8 @@ function construirFormulario(valores, { edicion, hrefFoto, foto, imagen, obtener
   const fechaCaducidad = control('input', 'fechaCaducidad', {
     type: 'date', required: true, 'aria-describedby': DESCRIPCION_BASE.fechaCaducidad,
   });
+  const quitarCaducidad = el('button', { type: 'button', class: 'campo__quitar', 'aria-label': 'Quitar fecha de caducidad' },
+    icono(ICONOS.cerrar));
   const ayudaCaducidad = el('span', { class: 'campo__ayuda', id: DESCRIPCION_BASE.fechaCaducidad });
   const plazos = PLAZOS.map((plazo) => el('button', {
     type: 'button', class: 'plazo', 'aria-pressed': 'false', text: plazo.texto,
@@ -243,7 +246,7 @@ function construirFormulario(valores, { edicion, hrefFoto, foto, imagen, obtener
       miniatura.zona,
       campo('nombre', 'Nombre', nombre, { obligatorio: true })),
     campo('fechaCompra', 'Fecha de compra', el('div', { class: 'campo__fila' }, fechaCompra, quitarFecha), { opcional: true }),
-    campo('fechaCaducidad', 'Fecha de caducidad', [fechaCaducidad, el('div', { class: 'plazos' }, plazos)],
+    campo('fechaCaducidad', 'Fecha de caducidad', [el('div', { class: 'campo__fila' }, fechaCaducidad, quitarCaducidad), el('div', { class: 'plazos' }, plazos)],
       { obligatorio: true, ayuda: ayudaCaducidad }),
     ubicacion,
     campo('cantidad', 'Cantidad', el('div', { class: 'cantidad' },
@@ -263,7 +266,7 @@ function construirFormulario(valores, { edicion, hrefFoto, foto, imagen, obtener
   return {
     form,
     controles,
-    botones: { restar, sumar, quitarFecha, guardar },
+    botones: { restar, sumar, quitarFecha, quitarCaducidad, guardar },
     plazos,
     ayudaCaducidad,
     notasPlegadas: { boton: botonNotas, zona: zonaNotas },
@@ -466,7 +469,6 @@ export function crearPantallaFormulario({
     fechaCaducidad.addEventListener('input', marcarFecha);
     fechaCaducidad.addEventListener('change', marcarFecha);
     const actualizarPlazos = activarPlazos(controles, partes, hoy, () => !fechaElegida);
-    if (edicion) return;
 
     const proponerCaducidad = () => {
       if (fechaElegida) return;
@@ -475,6 +477,21 @@ export function crearPantallaFormulario({
       if (fechaCaducidad.value) limpiarError(form, controles, 'fechaCaducidad');
       actualizarPlazos();
     };
+    // ✕ (product-form, "Quitar la fecha de caducidad"): en el alta, quitar una fecha del
+    // usuario vuelve a la propuesta; quitar la estimada, o en la edición, deja el campo vacío.
+    partes.botones.quitarCaducidad.addEventListener('click', () => {
+      if (!edicion && fechaElegida) {
+        fechaElegida = false;
+        proponerCaducidad();
+      } else {
+        fechaCaducidad.value = '';
+        fechaCaducidad.dispatchEvent(new Event('input', { bubbles: true }));
+        fechaCaducidad.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      fechaCaducidad.focus();
+    });
+    if (edicion) return;
+
     nombre.addEventListener('input', () => {
       if (!sitioElegido) controles.categoria.value = plazoDeProducto(nombre.value)?.sitio ?? VALORES_ALTA.categoria;
       proponerCaducidad();

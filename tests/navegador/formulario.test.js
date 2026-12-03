@@ -656,6 +656,84 @@ prueba('la fecha estimada cabe en una línea a 360 px', async () => {
   }
 });
 
+// ---------- Quitar la fecha de caducidad (plazos-por-producto) ----------
+
+const quitarCaducidad = (raiz) => raiz.querySelector('button[aria-label="Quitar fecha de caducidad"]');
+
+prueba('Quitar una fecha puesta a mano sin propuesta', async () => {
+  const raiz = await montarAlta();
+  igual(quitarCaducidad(raiz)?.type, 'button');
+  igual(quitarCaducidad(raiz).disabled, true, 'desactivado sin fecha');
+  escribir(raiz, 'fechaCaducidad', '2027-06-18');
+  igual(quitarCaducidad(raiz).disabled, false);
+  escribir(raiz, 'nombre', 'Arroz con leche');
+  igual(caducidad(raiz), '2027-06-18');
+  quitarCaducidad(raiz).click();
+  igual(caducidad(raiz), '');
+  igual(quitarCaducidad(raiz).disabled, true);
+  igual(ayudaFecha(raiz).textContent, '');
+  igual(document.activeElement, control(raiz, 'fechaCaducidad'), 'el foco pasa al campo');
+  escribir(raiz, 'nombre', 'Pollo');
+  igual(caducidad(raiz), '2026-12-05');
+  igual(quitarCaducidad(raiz).disabled, false, 'se activa con la propuesta');
+});
+
+prueba('Quitar una fecha puesta a mano con propuesta', async () => {
+  const raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Pollo');
+  plazo(raiz, '+1 semana').click();
+  quitarCaducidad(raiz).click();
+  igual(caducidad(raiz), '2026-12-05');
+  igual(ayudaFecha(raiz).textContent, 'Estimada · En 2 días');
+  tocarSitio(raiz, 'Congelador');
+  igual(caducidad(raiz), '2027-06-01', 'vuelve a seguir al sitio');
+});
+
+prueba('Quitar la fecha estimada', async () => {
+  const raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Pollo');
+  quitarCaducidad(raiz).click();
+  igual(caducidad(raiz), '');
+  escribir(raiz, 'nombre', 'Arroz');
+  igual(caducidad(raiz), '');
+});
+
+prueba('Quitar la fecha en la edición', async () => {
+  const p = await storage.crearProducto(COMPLETO);
+  const raiz = await montar({ id: p.id, hoy: HOY_PLAZOS });
+  quitarCaducidad(raiz).click();
+  igual(caducidad(raiz), '');
+  guardar(raiz).click();
+  await esperarA(() => visible(errorDe(raiz, 'fechaCaducidad')));
+  igual(errorDe(raiz, 'fechaCaducidad').textContent, 'La fecha de caducidad es obligatoria');
+  igual((await storage.obtenerProducto(p.id)).fechaCaducidad, '2026-11-30');
+});
+
+prueba('Quitar la fecha tras volver de Elegir foto', async () => {
+  let raiz = await montarAlta();
+  escribir(raiz, 'nombre', 'Pollo');
+  raiz.querySelector('a.miniatura-foto').click();
+  raiz = await montarAlta();
+  igual(quitarCaducidad(raiz)?.disabled, false, 'activo con la fecha recuperada');
+});
+
+prueba('Misma fila que la fecha de caducidad', async () => {
+  const ancho = zonaMovilFormulario.style.width;
+  try {
+    const raiz = await montarEnMovil({ hoy: HOY_PLAZOS });
+    zonaMovilFormulario.style.width = '360px';
+    const fecha = control(raiz, 'fechaCaducidad').getBoundingClientRect();
+    const quitar = quitarCaducidad(raiz).getBoundingClientRect();
+    verdadero(quitar.left >= fecha.right && quitar.top < fecha.bottom && quitar.bottom > fecha.top, 'en la misma fila');
+    verdadero(quitar.width >= 44 && quitar.height >= 44, 'tamaño táctil');
+    const fila = (nombre) => control(raiz, nombre).closest('.campo__fila').getBoundingClientRect().height;
+    igual(fila('fechaCaducidad'), fila('fechaCompra'));
+  } finally {
+    zonaMovilFormulario.style.width = ancho;
+    zonaMovilFormulario.replaceChildren();
+  }
+});
+
 // ---------- Botones de cantidad ----------
 
 const restar = (raiz) => raiz.querySelector('[data-accion="restar"]');

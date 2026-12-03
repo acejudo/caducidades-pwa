@@ -52,6 +52,29 @@ En Nuevo producto, mientras el usuario no haya tocado la fecha de caducidad (a m
 - **WHEN** se ve "La fecha de caducidad es obligatoria" y el usuario escribe "Pollo"
 - **THEN** el mensaje desaparece
 
+### Requirement: Quitar la fecha de caducidad
+Junto a la Fecha de caducidad, en la misma fila, SHALL haber un botón ✕ "Quitar fecha de caducidad", con el tamaño táctil mínimo y desactivado si el campo está vacío. En el alta, quitar una fecha puesta por el usuario MUST mostrar la propuesta, si la hay, y la fecha vuelve a seguir al nombre, al sitio y a la compra. En los demás casos, el campo MUST quedar vacío. El foco pasa al campo.
+
+#### Scenario: Quitar una fecha puesta a mano sin propuesta
+- **WHEN** el usuario pone una fecha a mano, escribe "Arroz con leche" y pulsa ✕
+- **THEN** la fecha queda vacía, el botón se desactiva, y si cambia el nombre a "Pollo" se propone su fecha
+
+#### Scenario: Quitar una fecha puesta a mano con propuesta
+- **WHEN** hoy es 2026-12-03, el nombre es "Pollo", el usuario pulsa "+1 semana" y después ✕
+- **THEN** la fecha es 05/12/2026 y se ve "Estimada · En 2 días"
+
+#### Scenario: Quitar la fecha estimada
+- **WHEN** la fecha es la estimada de "Pollo", el usuario pulsa ✕ y cambia el nombre a "Arroz"
+- **THEN** la fecha queda vacía y sigue vacía
+
+#### Scenario: Quitar la fecha en la edición
+- **WHEN** el usuario pulsa ✕ en Editar producto y después "Guardar"
+- **THEN** la fecha queda vacía, aparece "La fecha de caducidad es obligatoria" y el producto no cambia
+
+#### Scenario: Misma fila que la fecha de caducidad
+- **WHEN** se muestra el formulario a 360 px de ancho
+- **THEN** la fecha y su ✕ están en la misma fila, que mide lo mismo que la de Fecha de compra
+
 ### Requirement: Fecha estimada
 Mientras la fecha sea la propuesta, el texto junto a la etiqueta SHALL empezar por "Estimada · " y caber en una línea a 360 px de ancho. MUST NOT guardarse en el producto.
 

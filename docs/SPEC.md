@@ -134,7 +134,7 @@ Campos (en este orden):
 
 1. En una misma fila, la miniatura de la foto (toca para elegir predeterminada o hacer foto real) y el Nombre (obligatorio). Al escribir el nombre, si no se ha elegido foto a mano, se pone la ilustración que corresponde ("Pechuga de pollo" → Pollo); nunca sustituye una foto elegida ni una foto real
 2. Fecha de compra (opcional; en el alta viene con la fecha de hoy y un botón ✕ al lado la deja vacía)
-3. Fecha de caducidad (obligatorio), con los plazos rápidos "+3 días", "+1 semana", "+2 semanas" y "+1 mes" y, junto a la etiqueta, cuánto falta ("En 7 días"). En el alta, la app propone el sitio y la fecha según el nombre ("Estimada · En 2 días") mientras el usuario no los toque
+3. Fecha de caducidad (obligatorio), con un botón ✕ para quitarla, los plazos rápidos "+3 días", "+1 semana", "+2 semanas" y "+1 mes" y, junto a la etiqueta, cuánto falta ("En 7 días"). En el alta, la app propone el sitio y la fecha según el nombre ("Estimada · En 2 días") mientras el usuario no los toque
 4. Dónde lo guardas: Nevera / Congelador / Despensa / Otros, las cuatro a la vista (es la categoría del producto)
 5. Cantidad + unidad
 6. Notas (opcional), plegadas tras "Añadir notas"; se ven desplegadas si ya hay notas

@@ -31,7 +31,12 @@ La app escribe la propuesta **sin lanzar eventos**, así no se marca a sí misma
 ### 4. Borrador
 Se añaden `sitioElegido` y `fechaElegida`. Elegir foto ya conserva el resto del borrador. Al volver no se recalcula nada hasta el siguiente cambio.
 
-### 5. Estrategia de pruebas
+### 5. Quitar la fecha de caducidad
+Se reutilizan `.campo__fila` y `.campo__quitar`. En el alta, si la fecha era del usuario, `fechaElegida` pasa a `false` y se vuelve a proponer sin lanzar eventos. Si era la estimada, se vacía como si la vaciara el usuario (con eventos): volver a proponerla haría parecer que el botón no funciona.
+
+Alternativa descartada: vaciarla siempre. Obligaría a salir del formulario para recuperar la propuesta.
+
+### 6. Estrategia de pruebas
 - **Node:** tabla, excepciones y cálculo de fechas; `plazos.js` en `SHELL_FILES`.
 - **Navegador:** propuestas, marca "Estimada", borrador y ancho a 360 px.
 - **Manual:** un alta en el móvil instalado.

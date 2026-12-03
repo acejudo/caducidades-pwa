@@ -11,7 +11,8 @@ En cada alta hay que pensar y poner la fecha de caducidad y el sitio, aunque el 
 - La app nunca cambia un sitio o una fecha puestos por el usuario.
 - Una fecha propuesta se ve como "Estimada · En 2 días". Esa marca no se guarda.
 - Algunos nombres no proponen nada, porque el alimento dura algo muy distinto ("Arroz con leche", "Caldo de pollo", "Tomate frito").
-- La edición no cambia.
+- Un botón ✕ junto a la fecha de caducidad, en el alta y en la edición, quita la fecha. En el alta, quitar una fecha puesta por el usuario vuelve a mostrar la propuesta, si la hay.
+- La edición no propone nada.
 
 ## Capabilities
 
@@ -21,7 +22,7 @@ En cada alta hay que pensar y poner la fecha de caducidad y el sitio, aunque el 
 
 ### Modified Capabilities
 
-- `product-form`: sitio y fecha propuestos en el alta.
+- `product-form`: sitio y fecha propuestos en el alta, y botón para quitar la fecha de caducidad.
 
 ## Impact
 
