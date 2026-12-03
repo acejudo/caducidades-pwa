@@ -25,8 +25,8 @@
 - [x] 4.1 `npm test` y `npm run test:navegador` en verde.
 - [x] 4.2 Capturas a 360×740 del alta, la edición con notas y el Detalle con tienda: sin cortes, scroll del formulario ni errores de consola o CSP.
 - [x] 4.3 Repasar el diff con la regla de `CLAUDE.md` antes del *commit*.
-- [ ] 4.4 Manual (usuario): actualizar los dos móviles antes de poner la primera tienda.
-- [ ] 4.5 Manual (usuario): la fila se lee bien, la tienda se guarda y se recuerda, el Detalle la muestra, y la ✕ de la fecha de compra la vacía.
+- [x] 4.4 Manual (usuario): actualizar los dos móviles antes de poner la primera tienda.
+- [x] 4.5 Manual (usuario): la fila se lee bien, la tienda se guarda y se recuerda, el Detalle la muestra, y la ✕ de la fecha de compra la vacía.
 
 ## Workflow follow-up
 

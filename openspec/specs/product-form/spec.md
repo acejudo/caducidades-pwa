@@ -9,17 +9,17 @@ Define las pantallas Nuevo producto y Editar producto: un formulario único para
 ### Requirement: Campos del formulario
 Nuevo producto y Editar producto SHALL mostrar, en este orden:
 - en una misma fila, la miniatura de la foto y el campo Nombre;
-- Fecha de compra (opcional), con su botón para quitarla;
+- en una misma fila, Fecha de compra (opcional) y el desplegable Tienda;
 - Fecha de caducidad (obligatoria), con los plazos rápidos;
 - "Dónde lo guardas": un selector de cuatro opciones siempre a la vista (Nevera, Congelador, Despensa y Otros), que se guarda en la categoría del producto;
 - Cantidad, con botones − y + junto a un desplegable de unidad (ud, pack, kg, g, l, ml);
 - las notas plegadas.
 
-Cada campo MUST tener su etiqueta visible; los obligatorios llevan `*` y los opcionales "(opcional)". En Nuevo producto, la fecha de compra MUST venir rellena con la fecha de hoy del dispositivo.
+Cada campo MUST tener su etiqueta visible; los obligatorios llevan `*` y los opcionales "(opcional)", salvo Tienda, que ya ofrece "Sin tienda". En Nuevo producto, la fecha de compra MUST venir rellena con la fecha de hoy del dispositivo.
 
 #### Scenario: Formulario de alta vacío
 - **WHEN** el usuario abre Nuevo producto el 25 de noviembre de 2026
-- **THEN** ve los campos en ese orden, con la fecha de compra 25/11/2026, el nombre y la fecha de caducidad vacíos, cantidad 1, unidad "ud", "Nevera" seleccionada, "Añadir notas" y el botón "Guardar", sin "Cancelar" ni "Eliminar"
+- **THEN** ve los campos en ese orden, con la fecha de compra 25/11/2026, el nombre y la fecha de caducidad vacíos, "Sin tienda" (si no hay última tienda), cantidad 1, unidad "ud", "Nevera" seleccionada, "Añadir notas" y el botón "Guardar", sin "Cancelar" ni "Eliminar"
 
 #### Scenario: Formulario de edición relleno
 - **WHEN** el usuario abre Editar producto de un producto existente
@@ -392,3 +392,49 @@ Al ir a Elegir foto y volver, el formulario SHALL conservar el sitio y la fecha,
 #### Scenario: Volver con valores del usuario
 - **WHEN** el usuario elige el sitio y la fecha, va a Elegir foto, vuelve y escribe "Arroz"
 - **THEN** no cambian ni el sitio ni la fecha
+
+### Requirement: Elegir la tienda
+Nuevo y Editar producto SHALL ofrecer en el desplegable Tienda, en este orden: Sin tienda, Mercadona, Lidl, Carrefour, Dia, Alcampo y Otra. Una tienda guardada que no esté en la lista MUST aparecer como opción extra y conservarse. El desplegable MUST conservarse al ir a Elegir foto y volver.
+
+#### Scenario: Guardar con tienda
+- **WHEN** el usuario elige "Lidl" en Nuevo producto, rellena el resto y guarda
+- **THEN** el producto se guarda con tienda "Lidl"
+
+#### Scenario: Quitar la tienda
+- **WHEN** el usuario elige "Sin tienda" al editar un producto de "Lidl" y guarda
+- **THEN** el producto queda sin tienda
+
+#### Scenario: Editar una tienda fuera de la lista
+- **WHEN** el usuario edita un producto de "Frutería Pepa" y guarda
+- **THEN** la ve seleccionada y se conserva
+
+#### Scenario: Tienda en el borrador
+- **WHEN** el usuario elige "Dia", va a Elegir foto y vuelve
+- **THEN** sigue "Dia"
+
+#### Scenario: Fila a 360 px
+- **WHEN** se muestra el formulario a 360 px de ancho
+- **THEN** la fecha de compra, su ✕ y la tienda están en la misma fila, en ese orden, sin cortarse sus textos ni sus etiquetas, y la fila no es más alta que una de un solo campo
+
+### Requirement: Última tienda
+Nuevo producto SHALL empezar con la tienda del último producto nuevo guardado en ese dispositivo, incluida "Sin tienda". Editar MUST NOT cambiarla. Si no hay ninguna, no está en la lista o no se puede leer, MUST empezar en "Sin tienda". Una tienda ya puesta MUST NOT contar como cambio sin guardar.
+
+#### Scenario: Siguiente alta
+- **WHEN** el usuario guarda un producto nuevo con "Lidl" y abre otra vez Nuevo producto
+- **THEN** está seleccionada "Lidl"
+
+#### Scenario: Sin tienda también se recuerda
+- **WHEN** después guarda otro con "Sin tienda" y abre Nuevo producto
+- **THEN** está seleccionada "Sin tienda"
+
+#### Scenario: Salir sin guardar o editar
+- **WHEN** el usuario elige otra tienda y descarta, o la cambia al editar un producto
+- **THEN** la última tienda no cambia
+
+#### Scenario: Salir con la tienda puesta
+- **WHEN** el usuario abre Nuevo producto con una tienda ya puesta y vuelve sin tocar nada
+- **THEN** no se pide confirmación
+
+#### Scenario: Sin almacenamiento
+- **WHEN** no se puede leer ni guardar la última tienda
+- **THEN** el alta empieza en "Sin tienda" y el producto se guarda igual
