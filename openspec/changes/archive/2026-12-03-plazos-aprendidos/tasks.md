@@ -32,7 +32,7 @@
 - [x] 6.1 `npm test` y `npm run test:navegador` en verde.
 - [x] 6.2 Capturas a 360×740 y 390×740 de Ajustes y Plazos aprendidos (vacía y con datos): sin cortes ni errores de consola o CSP, y Ajustes sin scroll a 390×740.
 - [x] 6.3 Repasar el diff con la regla de `CLAUDE.md` antes del *commit*.
-- [ ] 6.4 Manual (usuario): "Salmón ahumado" a 7 días se propone en el siguiente alta; añadir, editar y borrar en Ajustes; sincroniza sin error y aparece `plazos.json` en Drive.
+- [x] 6.4 Manual (usuario): "Salmón ahumado" a 7 días se propone en el siguiente alta; añadir, editar y borrar en Ajustes; sincroniza sin error y aparece `plazos.json` en Drive.
 
 ## Workflow follow-up
 
