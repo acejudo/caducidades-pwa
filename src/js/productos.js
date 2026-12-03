@@ -2,7 +2,7 @@
 // Spec: openspec/specs/product-model. Importa solo de constantes.js (nunca de config.js),
 // para poder probarse en Node sin config.local.js.
 
-import { CATEGORIAS, URGENCIA, NOTAS_MAX, UNIDAD_MAX, CANTIDAD_MAX } from './constantes.js';
+import { CATEGORIAS, URGENCIA, NOTAS_MAX, UNIDAD_MAX, CANTIDAD_MAX, TIENDA_MAX } from './constantes.js';
 import { simplificar } from './formato.js';
 
 export const TIPOS_FOTO = Object.freeze(['predeterminada', 'real', 'ninguna']);
@@ -73,6 +73,7 @@ export function normalizarProducto(datos = {}) {
     categoria: datos.categoria == null ? POR_DEFECTO.categoria : texto(datos.categoria),
     foto: foto(datos.foto),
     notas: textoOpcional(datos.notas),
+    tienda: textoOpcional(datos.tienda),
   };
 }
 
@@ -123,6 +124,10 @@ export function validarProducto(producto) {
 
   if (producto.notas != null && producto.notas.length > NOTAS_MAX) {
     errores.notas = `Las notas no pueden tener más de ${NOTAS_MAX} caracteres`;
+  }
+
+  if (producto.tienda != null && producto.tienda.length > TIENDA_MAX) {
+    errores.tienda = `La tienda no puede tener más de ${TIENDA_MAX} caracteres`;
   }
 
   if (!CATEGORIAS.includes(producto.categoria)) {

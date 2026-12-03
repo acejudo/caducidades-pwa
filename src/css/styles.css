@@ -765,7 +765,14 @@ textarea.campo__control {
   resize: vertical;
 }
 
-/* Campo con un botón al lado, en la misma fila (Fecha de compra y su ✕): no añade alto. */
+/* Fecha de compra y Tienda, en la misma fila: caben a 360 px. */
+.formulario__compra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px;
+  gap: var(--espacio-2);
+}
+
+/* Campo con un botón al lado, en la misma fila (Fecha de caducidad y su ✕): no añade alto. */
 .campo__fila {
   display: flex;
   align-items: center;

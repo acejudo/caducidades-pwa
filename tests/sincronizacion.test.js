@@ -28,6 +28,7 @@ function producto(id, cambios = {}) {
     categoria: 'Nevera',
     foto: { tipo: 'ninguna', valor: null },
     notas: null,
+    tienda: null,
     eliminado: false,
     actualizado: '2026-11-10T10:00:00.000Z',
     ...cambios,
@@ -546,4 +547,12 @@ describe('Detección de cambios en la lista', () => {
     assert.deepEqual(plan.resultado.map((p) => p.id), ['a'], 'gana la remota y la baja antigua se purga');
     assert.equal(plan.cambiaLocal, true, 'la lista del dispositivo cambia');
   });
+});
+
+test('Tienda en el archivo de Drive', () => {
+  const { productos, descartados } = leerArchivo(JSON.stringify({
+    version: 1, productos: [producto('a', { tienda: 'Dia' }), producto('b', { tienda: 't'.repeat(41) })],
+  }), AHORA);
+  assert.deepEqual(productos.map((p) => p.tienda), ['Dia']);
+  assert.equal(descartados, 1);
 });

@@ -15,7 +15,7 @@ const dialogo = await import('../../src/js/dialogo.js').catch(() => ({}));
 const productos = await import('../../src/js/productos.js').catch(() => ({}));
 
 const BD_PRUEBAS = 'caducidades-pruebas';
-const CAMPOS = ['nombre', 'fechaCompra', 'fechaCaducidad', 'categoria', 'cantidad', 'notas'];
+const CAMPOS = ['nombre', 'fechaCompra', 'tienda', 'fechaCaducidad', 'categoria', 'cantidad', 'notas'];
 
 function borrarBaseDeDatos(nombre) {
   return new Promise((resolver, rechazar) => {
@@ -48,6 +48,12 @@ zona.addEventListener('click', (evento) => {
 
 // Estado de cada montaje: llamadas de navegación y respuestas de la confirmación falsa.
 let navegaciones;
+// Última tienda falsa, como la de ultima-tienda.js.
+let ultimaTienda;
+function crearUltimaTienda() {
+  let tienda = null;
+  return { leer: () => tienda, guardar: (valor) => { tienda = valor || null; } };
+}
 let confirmaciones;
 let respuestaConfirmar;
 
@@ -69,6 +75,7 @@ async function montar(opciones = {}) {
   zona.replaceChildren();
   const pantalla = formulario.crearPantallaFormulario({
     hoy: () => HOY,
+    ultimaTienda,
     navegacion: {
       volver: () => navegaciones.push(['volver']),
       reemplazar: (path) => navegaciones.push(['reemplazar', path]),
@@ -121,6 +128,7 @@ antesDeCada(async () => {
   await borrarBaseDeDatos(BD_PRUEBAS);
   formulario.descartarBorradores?.();
   navegaciones = [];
+  ultimaTienda = crearUltimaTienda();
   confirmaciones = [];
   respuestaConfirmar = true;
   enviosSinInterceptar = 0;
@@ -346,62 +354,162 @@ prueba('Unidad fuera de la lista', async () => {
   verdadero([...control(raiz, 'unidad').options].some((o) => o.value === 'bote'), 'falta la opción');
 });
 
-// ---------- Quitar la fecha de compra ----------
+// ---------- Fecha de compra y tienda (campo-tienda) ----------
 
 const quitarFecha = (raiz) => raiz.querySelector('button[aria-label="Quitar fecha de compra"]');
+const opcionesTienda = (raiz) => [...(control(raiz, 'tienda')?.options ?? [])].map((o) => o.textContent);
 
-prueba('botón para quitar la fecha de compra', async () => {
+async function guardarYEsperar(raiz) {
+  navegaciones = [];
+  guardar(raiz).click();
+  await esperarA(() => navegaciones.length > 0);
+}
+async function guardarAlta(raiz) {
+  escribir(raiz, 'nombre', 'Kiwi');
+  escribir(raiz, 'fechaCaducidad', dentroDe(5));
+  await guardarYEsperar(raiz);
+}
+
+prueba('Sin botón para quitarla', async () => {
   const raiz = await montar();
-  const quitar = quitarFecha(raiz);
-  verdadero(quitar, 'falta "Quitar fecha de compra"');
-  igual(quitar.type, 'button');
-  igual(quitar.disabled, false, 'activo con la fecha de hoy');
-  verdadero(quitar.querySelector('svg'), 'con icono');
-  igual(quitar.textContent.trim(), '', 'sin texto suelto');
-  igual(quitar.closest('.campo')?.dataset.campo, 'fechaCompra', 'en el campo Fecha de compra');
+  igual(quitarFecha(raiz), null);
+  verdadero(raiz.querySelector('button[aria-label="Quitar fecha de caducidad"]'), 'la de caducidad sigue');
 });
 
 prueba('Edición sin fecha de compra', async () => {
   const p = await storage.crearProducto({ ...COMPLETO, fechaCompra: null });
   const raiz = await montar({ id: p.id });
   igual(control(raiz, 'fechaCompra').value, '', 'no se rellena con hoy');
-  igual(quitarFecha(raiz).disabled, true);
 });
 
-prueba('Alta sin fecha de compra', async () => {
+prueba('Guardar sin fecha de compra', async () => {
   const raiz = await montar();
-  quitarFecha(raiz).click();
-  igual(control(raiz, 'fechaCompra').value, '');
-  igual(document.activeElement, control(raiz, 'fechaCompra'), 'el foco pasa al campo');
-  igual(quitarFecha(raiz).disabled, true, 'desactivado con el campo vacío');
-  escribir(raiz, 'nombre', 'Yogur');
-  escribir(raiz, 'fechaCaducidad', dentroDe(5));
-  guardar(raiz).click();
-  await esperarA(() => navegaciones.length > 0);
-  const [guardado] = await storage.listarProductos();
-  igual(guardado.fechaCompra, null);
+  escribir(raiz, 'fechaCompra', '');
+  await guardarAlta(raiz);
+  igual((await storage.listarProductos())[0].fechaCompra, null);
 });
 
-prueba('Volver a elegir una fecha', async () => {
-  const raiz = await montar();
-  quitarFecha(raiz).click();
-  escribir(raiz, 'fechaCompra', '2026-11-20');
-  igual(quitarFecha(raiz).disabled, false, 'vuelve a estar activo');
-  escribir(raiz, 'nombre', 'Yogur');
-  escribir(raiz, 'fechaCaducidad', dentroDe(5));
-  guardar(raiz).click();
-  await esperarA(() => navegaciones.length > 0);
-  const [guardado] = await storage.listarProductos();
-  igual(guardado.fechaCompra, '2026-11-20');
-});
-
-prueba('Fecha vaciada en el borrador', async () => {
+prueba('Fecha de compra vacía en el borrador', async () => {
   let raiz = await montar();
-  quitarFecha(raiz).click();
+  escribir(raiz, 'fechaCompra', '');
   raiz.querySelector('a.miniatura-foto').click();
-  raiz = await montar(); // volver al formulario
+  raiz = await montar();
   igual(control(raiz, 'fechaCompra').value, '', 'sigue vacía');
-  igual(quitarFecha(raiz).disabled, true);
+});
+
+prueba('desplegable de tienda', async () => {
+  const raiz = await montar();
+  igualProfundo(opcionesTienda(raiz), ['Sin tienda', 'Mercadona', 'Lidl', 'Carrefour', 'Dia', 'Alcampo', 'Otra']);
+  igual(control(raiz, 'tienda').value, '');
+  igual(raiz.querySelector('label[for="campo-tienda"]')?.textContent, 'Tienda');
+});
+
+prueba('Guardar con tienda', async () => {
+  const raiz = await montar();
+  escribir(raiz, 'tienda', 'Lidl');
+  await guardarAlta(raiz);
+  igual((await storage.listarProductos())[0].tienda, 'Lidl');
+});
+
+prueba('Quitar la tienda', async () => {
+  const p = await storage.crearProducto({ ...COMPLETO, tienda: 'Lidl' });
+  const raiz = await montar({ id: p.id });
+  igual(control(raiz, 'tienda')?.value, 'Lidl');
+  escribir(raiz, 'tienda', '');
+  await guardarYEsperar(raiz);
+  igual((await storage.obtenerProducto(p.id)).tienda, null);
+});
+
+prueba('Editar una tienda fuera de la lista', async () => {
+  const p = await storage.crearProducto({ ...COMPLETO, tienda: 'Frutería Pepa' });
+  const raiz = await montar({ id: p.id });
+  igual(control(raiz, 'tienda')?.value, 'Frutería Pepa');
+  await guardarYEsperar(raiz);
+  igual((await storage.obtenerProducto(p.id)).tienda, 'Frutería Pepa');
+});
+
+prueba('Tienda en el borrador', async () => {
+  let raiz = await montar();
+  escribir(raiz, 'tienda', 'Dia');
+  raiz.querySelector('a.miniatura-foto').click();
+  raiz = await montar();
+  igual(control(raiz, 'tienda').value, 'Dia');
+});
+
+prueba('Fila a 360 px', async () => {
+  const ancho = zonaMovilFormulario.style.width;
+  try {
+    const raiz = await montarEnMovil({ hoy: () => HOY });
+    zonaMovilFormulario.style.width = '360px';
+    const fecha = control(raiz, 'fechaCompra').getBoundingClientRect();
+    const tienda = control(raiz, 'tienda').getBoundingClientRect();
+    igual(Math.round(tienda.top), Math.round(fecha.top), 'en la misma fila');
+    verdadero(tienda.left > fecha.right, 'a la derecha');
+    for (const n of ['fechaCompra', 'tienda']) {
+      const campo = raiz.querySelector(`.campo[data-campo="${n}"]`);
+      const etiqueta = campo.querySelector('label');
+      verdadero(etiqueta.getBoundingClientRect().height < 30, `${n}: etiqueta en una línea`);
+      verdadero(etiqueta.scrollWidth <= campo.clientWidth, `${n}: etiqueta sin cortar`);
+      const natural = control(raiz, n).cloneNode(true);
+      natural.style.cssText = 'position:absolute; width:max-content';
+      campo.append(natural);
+      const justo = natural.getBoundingClientRect().width;
+      natural.remove();
+      const real = control(raiz, n).getBoundingClientRect().width;
+      verdadero(real >= justo, `${n}: mide ${real} px y necesita ${justo}`);
+    }
+    const fila = raiz.querySelector('.formulario__compra');
+    verdadero(fila.scrollWidth <= fila.clientWidth, 'sin desbordar');
+    verdadero(tienda.right <= raiz.querySelector('form').getBoundingClientRect().right + 1, 'dentro del formulario');
+    const alto = (n) => raiz.querySelector(`.campo[data-campo="${n}"]`).getBoundingClientRect().height;
+    igual(alto('tienda'), alto('fechaCompra'));
+    verdadero(Math.abs(alto('fechaCompra') - alto('nombre')) <= 1, 'no más alta que un campo');
+  } finally {
+    zonaMovilFormulario.style.width = ancho;
+    zonaMovilFormulario.replaceChildren();
+  }
+});
+
+// Última tienda: una falsa por prueba, para no tocar la del navegador.
+
+prueba('Siguiente alta', async () => {
+  let raiz = await montar();
+  escribir(raiz, 'tienda', 'Lidl');
+  await guardarAlta(raiz);
+  raiz = await montar();
+  igual(control(raiz, 'tienda').value, 'Lidl');
+});
+
+prueba('Sin tienda también se recuerda', async () => {
+  ultimaTienda.guardar('Lidl');
+  let raiz = await montar();
+  igual(control(raiz, 'tienda').value, 'Lidl');
+  escribir(raiz, 'tienda', '');
+  await guardarAlta(raiz);
+  raiz = await montar();
+  igual(control(raiz, 'tienda').value, '');
+});
+
+prueba('Salir sin guardar o editar', async () => {
+  ultimaTienda.guardar('Lidl');
+  let raiz = await montar();
+  escribir(raiz, 'tienda', 'Dia');
+  await volverConFlecha();
+  igual(ultimaTienda.leer(), 'Lidl', 'descartar no la cambia');
+  const p = await storage.crearProducto(COMPLETO);
+  raiz = await montar({ id: p.id });
+  igual(control(raiz, 'tienda').value, '', 'la edición no la propone');
+  escribir(raiz, 'tienda', 'Alcampo');
+  await guardarYEsperar(raiz);
+  igual(ultimaTienda.leer(), 'Lidl', 'editar no la cambia');
+});
+
+prueba('Salir con la tienda puesta', async () => {
+  ultimaTienda.guardar('Lidl');
+  const raiz = await montar();
+  igual(control(raiz, 'tienda').value, 'Lidl');
+  igual(await volverConFlecha(), true);
+  igual(confirmaciones.length, 0);
 });
 
 prueba('Cancelar el alta sin tocar nada', async () => {
@@ -555,7 +663,7 @@ prueba('Cambiar la fecha de compra', async () => {
   escribir(raiz, 'nombre', 'Pollo');
   escribir(raiz, 'fechaCompra', '2026-12-02');
   igual(caducidad(raiz), '2026-12-04');
-  quitarFecha(raiz).click();
+  escribir(raiz, 'fechaCompra', '');
   igual(caducidad(raiz), '2026-12-05');
 });
 
@@ -614,7 +722,7 @@ prueba('La marca no se guarda', async () => {
   await esperarA(() => navegaciones.length > 0);
   const [p] = await storage.listarProductos();
   igual(p.fechaCaducidad, '2026-12-05');
-  igualProfundo(Object.keys(p).sort(), ['actualizado', 'cantidad', 'categoria', 'eliminado', 'fechaCaducidad', 'fechaCompra', 'foto', 'id', 'nombre', 'notas', 'unidad']);
+  igualProfundo(Object.keys(p).sort(), ['actualizado', 'cantidad', 'categoria', 'eliminado', 'fechaCaducidad', 'fechaCompra', 'foto', 'id', 'nombre', 'notas', 'tienda', 'unidad']);
 });
 
 prueba('Volver con una propuesta', async () => {
@@ -726,8 +834,8 @@ prueba('Misma fila que la fecha de caducidad', async () => {
     const quitar = quitarCaducidad(raiz).getBoundingClientRect();
     verdadero(quitar.left >= fecha.right && quitar.top < fecha.bottom && quitar.bottom > fecha.top, 'en la misma fila');
     verdadero(quitar.width >= 44 && quitar.height >= 44, 'tamaño táctil');
-    const fila = (nombre) => control(raiz, nombre).closest('.campo__fila').getBoundingClientRect().height;
-    igual(fila('fechaCaducidad'), fila('fechaCompra'));
+    igual(control(raiz, 'fechaCaducidad').closest('.campo__fila').getBoundingClientRect().height,
+      control(raiz, 'fechaCompra').getBoundingClientRect().height);
   } finally {
     zonaMovilFormulario.style.width = ancho;
     zonaMovilFormulario.replaceChildren();
@@ -1466,6 +1574,7 @@ const ALTO_DISPONIBLE = 740 - 56 - 16;
 async function montarEnMovil(opciones = {}) {
   await cargarEstilosFormulario();
   const pantalla = formulario.crearPantallaFormulario({
+    ultimaTienda,
     navegacion: { volver: () => navegaciones.push(['volver']), reemplazar: (path) => navegaciones.push(['reemplazar', path]) },
     confirmar: async (datos) => { confirmaciones.push(datos); return respuestaConfirmar; },
     ...opciones,
@@ -1529,10 +1638,6 @@ prueba('Sin alto añadido', async () => {
     verdadero(caja('fechaCompra').height <= caja('fechaCaducidad').height, 'no más alta que Fecha de caducidad');
     igual(Math.round(control(raiz, 'fechaCompra').getBoundingClientRect().height),
       Math.round(control(raiz, 'fechaCaducidad').getBoundingClientRect().height), 'el mismo alto de campo');
-    const fecha = control(raiz, 'fechaCompra').getBoundingClientRect();
-    const quitar = raiz.querySelector('button[aria-label="Quitar fecha de compra"]').getBoundingClientRect();
-    verdadero(quitar.top >= fecha.top - 1 && quitar.bottom <= fecha.bottom + 1, 'en la misma fila que el campo');
-    verdadero(quitar.width >= 44 && quitar.height >= 44, 'tamaño táctil mínimo');
   } finally {
     zonaMovilFormulario.replaceChildren();
   }

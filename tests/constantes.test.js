@@ -36,3 +36,9 @@ test('plazos rápidos de caducidad (rediseno-alta-y-foto)', () => {
   ]);
   assert.ok(Object.isFrozen(constantes.PLAZOS));
 });
+
+test('tiendas (campo-tienda)', () => {
+  assert.deepEqual([...(constantes.TIENDAS ?? [])], ['Mercadona', 'Lidl', 'Carrefour', 'Dia', 'Alcampo', 'Otra']);
+  assert.ok(Object.isFrozen(constantes.TIENDAS));
+  assert.equal(constantes.TIENDA_MAX, 40);
+});

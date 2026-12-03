@@ -125,6 +125,7 @@ export function crearPantallaDetalle({
         el('span', { class: 'badge', text: textoCaducidad(dias) })),
       el('dl', { class: 'detalle__datos' },
         producto.fechaCompra && dato('Fecha de compra', `Comprado el ${formatearFecha(producto.fechaCompra)}`, ICONOS.calendario),
+        producto.tienda && dato('Tienda', producto.tienda, ICONOS.tienda),
         dato('Cantidad', formatearCantidad(producto.cantidad, producto.unidad), ICONOS.cantidad),
         dato('Categoría', producto.categoria, ICONO_CATEGORIA[producto.categoria] ?? ICONOS.otros, { comoEtiqueta: true })),
       producto.notas && el('section', { class: 'detalle__notas' },

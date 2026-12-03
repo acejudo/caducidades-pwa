@@ -384,3 +384,18 @@ prueba('Lectura lenta en el Detalle', async () => {
   await pantalla.cargado;
   verdadero(!pantalla.elemento.textContent.includes('Cargando…'), 'se quita al terminar');
 });
+
+prueba('Con tienda', async () => {
+  const p = await storage.crearProducto({ ...LECHE, tienda: 'Lidl' });
+  const raiz = await montar(p.id);
+  const filas = [...raiz.querySelectorAll('.detalle__dato')].map((f) => f.textContent.replace(/\s+/g, ' ').trim());
+  const i = filas.findIndex((f) => f.includes('Comprado el'));
+  verdadero(filas[i + 1]?.includes('Tienda') && filas[i + 1].includes('Lidl'), `filas: ${filas.join(' | ')}`);
+  verdadero(raiz.querySelectorAll('.detalle__dato')[i + 1].querySelector('svg'), 'con icono');
+});
+
+prueba('Sin tienda', async () => {
+  const p = await storage.crearProducto({ ...LECHE, tienda: null });
+  const raiz = await montar(p.id);
+  verdadero(!textoDe(raiz).includes('Tienda') && !textoDe(raiz).includes('null'));
+});

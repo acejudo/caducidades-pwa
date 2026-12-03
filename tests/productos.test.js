@@ -49,6 +49,7 @@ describe('product-model: normalización y validación', () => {
       categoria: 'Nevera',
       foto: { tipo: 'ninguna', valor: null },
       notas: null,
+      tienda: null,
     });
     assert.deepEqual(validarProducto(p), {});
   });
@@ -182,6 +183,7 @@ describe('product-model: identificador y marca de tiempo', () => {
     categoria: 'Congelador',
     foto: { tipo: 'predeterminada', valor: 'salmon' },
     notas: 'Para el viernes',
+    tienda: 'Lidl',
   });
 
   test('Producto completo', () => {
@@ -612,5 +614,30 @@ describe('Plazos rápidos (rediseno-alta-y-foto)', () => {
 
   test('un mes en diciembre pasa al año siguiente', () => {
     assert.equal(sumar('2026-12-15', { meses: 1 }), '2027-01-15');
+  });
+});
+
+describe('Tienda de un producto', () => {
+  test('Alta mínima: sin tienda', () => {
+    assert.equal(nuevoProducto(MINIMO).tienda, null);
+  });
+
+  test('Espacios en la tienda', () => {
+    assert.equal(nuevoProducto({ ...MINIMO, tienda: '  Lidl  ' }).tienda, 'Lidl');
+    assert.equal(nuevoProducto({ ...MINIMO, tienda: '   ' }).tienda, null);
+  });
+
+  test('Tienda fuera de la lista', () => {
+    assert.equal(nuevoProducto({ ...MINIMO, tienda: 'Frutería Pepa' }).tienda, 'Frutería Pepa');
+  });
+
+  test('Longitud de la tienda', () => {
+    assert.equal(nuevoProducto({ ...MINIMO, tienda: ` ${'a'.repeat(40)} ` }).tienda.length, 40);
+    assert.throws(() => nuevoProducto({ ...MINIMO, tienda: 'a'.repeat(41) }), (e) => /40/.test(e.campos.tienda));
+  });
+
+  test('Producto anterior sin tienda', () => {
+    const { tienda: _tienda, ...anterior } = nuevoProducto(MINIMO);
+    assert.equal(aplicarCambios(anterior, { cantidad: 2 }).tienda, null);
   });
 });

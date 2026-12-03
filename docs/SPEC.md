@@ -57,12 +57,13 @@ No se publicará en ninguna tienda de aplicaciones.
     "valor": "string | null (id de foto predeterminada o nombre de archivo en Drive; null si no hay foto)"
   },
   "notas": "string | null (opcional)",
+  "tienda": "string | null (opcional, hasta 40 caracteres)",
   "eliminado": "boolean (marca de borrado; los eliminados no se muestran)",
   "actualizado": "string (ISO 8601 en UTC; se renueva en cada alta, edición y baja)"
 }
 ```
 
-**Valores por defecto** al crear un producto (si no se indican): `fechaCompra: null`, `cantidad: 1`, `unidad: "ud"`, `categoria: "Nevera"`, `foto: { "tipo": "ninguna", "valor": null }`, `notas: null`. Los textos se guardan sin espacios al principio ni al final, y un texto opcional vacío se guarda como `null`.
+**Valores por defecto** al crear un producto (si no se indican): `fechaCompra: null`, `cantidad: 1`, `unidad: "ud"`, `categoria: "Nevera"`, `foto: { "tipo": "ninguna", "valor": null }`, `notas: null`, `tienda: null`. Los textos se guardan sin espacios al principio ni al final, y un texto opcional vacío se guarda como `null`.
 
 **Bajas:** eliminar un producto no borra su registro, sino que lo marca con `eliminado: true` y un `actualizado` nuevo. Así la sincronización (§7) propaga la baja a los demás dispositivos en lugar de volver a subir el producto borrado.
 
@@ -133,7 +134,7 @@ No se publicará en ninguna tienda de aplicaciones.
 Campos (en este orden):
 
 1. En una misma fila, la miniatura de la foto (toca para elegir predeterminada o hacer foto real) y el Nombre (obligatorio). Al escribir el nombre, si no se ha elegido foto a mano, se pone la ilustración que corresponde ("Pechuga de pollo" → Pollo); nunca sustituye una foto elegida ni una foto real
-2. Fecha de compra (opcional; en el alta viene con la fecha de hoy y un botón ✕ al lado la deja vacía)
+2. Fecha de compra (opcional; en el alta viene con la fecha de hoy) y, en la misma fila, Tienda (en el alta, la última guardada en ese dispositivo)
 3. Fecha de caducidad (obligatorio), con un botón ✕ para quitarla, los plazos rápidos "+3 días", "+1 semana", "+2 semanas" y "+1 mes" y, junto a la etiqueta, cuánto falta ("En 7 días"). En el alta, la app propone el sitio y la fecha según el nombre ("Estimada · En 2 días") mientras el usuario no los toque
 4. Dónde lo guardas: Nevera / Congelador / Despensa / Otros, las cuatro a la vista (es la categoría del producto)
 5. Cantidad + unidad
@@ -160,6 +161,7 @@ En un móvil de 390×740 el alta y la edición caben enteras sin hacer scroll.
 - Nombre
 - Fecha de caducidad + días restantes
 - Fecha de compra (si existe)
+- Tienda (si existe)
 - Cantidad y categoría
 - Notas
 - Botones: Editar | Eliminar
