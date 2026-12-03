@@ -772,6 +772,22 @@ textarea.campo__control {
   gap: var(--espacio-2);
 }
 
+/* Campo con un botón dentro, a la derecha (Fecha de compra y su ✕). */
+.campo__dentro {
+  position: relative;
+}
+
+.campo__dentro .campo__control {
+  display: block;
+  padding-right: var(--tactil-min);
+}
+
+.campo__dentro .campo__quitar {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
 /* Campo con un botón al lado, en la misma fila (Fecha de caducidad y su ✕): no añade alto. */
 .campo__fila {
   display: flex;

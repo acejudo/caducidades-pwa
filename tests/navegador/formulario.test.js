@@ -370,31 +370,58 @@ async function guardarAlta(raiz) {
   await guardarYEsperar(raiz);
 }
 
-prueba('Sin botón para quitarla', async () => {
+prueba('botón para quitar la fecha de compra', async () => {
   const raiz = await montar();
-  igual(quitarFecha(raiz), null);
-  verdadero(raiz.querySelector('button[aria-label="Quitar fecha de caducidad"]'), 'la de caducidad sigue');
+  const quitar = quitarFecha(raiz);
+  verdadero(quitar, 'falta "Quitar fecha de compra"');
+  igual(quitar.type, 'button');
+  igual(quitar.disabled, false, 'activo con la fecha de hoy');
+  verdadero(quitar.querySelector('svg'), 'con icono');
+  igual(quitar.textContent.trim(), '', 'sin texto suelto');
+  igual(quitar.closest('.campo')?.dataset.campo, 'fechaCompra', 'en el campo Fecha de compra');
 });
 
 prueba('Edición sin fecha de compra', async () => {
   const p = await storage.crearProducto({ ...COMPLETO, fechaCompra: null });
   const raiz = await montar({ id: p.id });
   igual(control(raiz, 'fechaCompra').value, '', 'no se rellena con hoy');
+  igual(quitarFecha(raiz).disabled, true);
 });
 
-prueba('Guardar sin fecha de compra', async () => {
+prueba('Alta sin fecha de compra', async () => {
   const raiz = await montar();
-  escribir(raiz, 'fechaCompra', '');
-  await guardarAlta(raiz);
-  igual((await storage.listarProductos())[0].fechaCompra, null);
+  quitarFecha(raiz).click();
+  igual(control(raiz, 'fechaCompra').value, '');
+  igual(document.activeElement, control(raiz, 'fechaCompra'), 'el foco pasa al campo');
+  igual(quitarFecha(raiz).disabled, true, 'desactivado con el campo vacío');
+  escribir(raiz, 'nombre', 'Yogur');
+  escribir(raiz, 'fechaCaducidad', dentroDe(5));
+  guardar(raiz).click();
+  await esperarA(() => navegaciones.length > 0);
+  const [guardado] = await storage.listarProductos();
+  igual(guardado.fechaCompra, null);
 });
 
-prueba('Fecha de compra vacía en el borrador', async () => {
+prueba('Volver a elegir una fecha', async () => {
+  const raiz = await montar();
+  quitarFecha(raiz).click();
+  escribir(raiz, 'fechaCompra', '2026-11-20');
+  igual(quitarFecha(raiz).disabled, false, 'vuelve a estar activo');
+  escribir(raiz, 'nombre', 'Yogur');
+  escribir(raiz, 'fechaCaducidad', dentroDe(5));
+  guardar(raiz).click();
+  await esperarA(() => navegaciones.length > 0);
+  const [guardado] = await storage.listarProductos();
+  igual(guardado.fechaCompra, '2026-11-20');
+});
+
+prueba('Fecha vaciada en el borrador', async () => {
   let raiz = await montar();
-  escribir(raiz, 'fechaCompra', '');
+  quitarFecha(raiz).click();
   raiz.querySelector('a.miniatura-foto').click();
-  raiz = await montar();
+  raiz = await montar(); // volver al formulario
   igual(control(raiz, 'fechaCompra').value, '', 'sigue vacía');
+  igual(quitarFecha(raiz).disabled, true);
 });
 
 prueba('desplegable de tienda', async () => {
@@ -450,6 +477,7 @@ prueba('Fila a 360 px', async () => {
       const etiqueta = campo.querySelector('label');
       verdadero(etiqueta.getBoundingClientRect().height < 30, `${n}: etiqueta en una línea`);
       verdadero(etiqueta.scrollWidth <= campo.clientWidth, `${n}: etiqueta sin cortar`);
+      if (n === 'fechaCompra') continue; // se mide en la prueba de la ✕
       const natural = control(raiz, n).cloneNode(true);
       natural.style.cssText = 'position:absolute; width:max-content';
       campo.append(natural);
@@ -464,6 +492,30 @@ prueba('Fila a 360 px', async () => {
     const alto = (n) => raiz.querySelector(`.campo[data-campo="${n}"]`).getBoundingClientRect().height;
     igual(alto('tienda'), alto('fechaCompra'));
     verdadero(Math.abs(alto('fechaCompra') - alto('nombre')) <= 1, 'no más alta que un campo');
+  } finally {
+    zonaMovilFormulario.style.width = ancho;
+    zonaMovilFormulario.replaceChildren();
+  }
+});
+
+prueba('la ✕ va dentro de la fecha de compra, sin taparla', async () => {
+  const ancho = zonaMovilFormulario.style.width;
+  try {
+    const raiz = await montarEnMovil({ hoy: () => HOY });
+    zonaMovilFormulario.style.width = '360px';
+    const campo = control(raiz, 'fechaCompra');
+    const fecha = campo.getBoundingClientRect();
+    const quitar = quitarFecha(raiz).getBoundingClientRect();
+    verdadero(quitar.left > fecha.left && quitar.right <= fecha.right + 1 && quitar.top >= fecha.top - 1 && quitar.bottom <= fecha.bottom + 1, 'dentro');
+    verdadero(quitar.width >= 44 && quitar.height >= 44, 'tamaño táctil');
+    const estilo = getComputedStyle(campo);
+    verdadero(parseFloat(estilo.paddingRight) >= quitar.width - 2, 'sitio reservado');
+    const lienzo = document.createElement('canvas').getContext('2d');
+    lienzo.font = estilo.font;
+    const hueco = fecha.width - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight) - 2;
+    // Texto más el icono del calendario (20 px), con un 10 % de margen por la letra del móvil.
+    const necesita = lienzo.measureText('03/12/2026').width * 1.1 + 20;
+    verdadero(hueco >= necesita, `quedan ${hueco} px y necesita ${necesita}`);
   } finally {
     zonaMovilFormulario.style.width = ancho;
     zonaMovilFormulario.replaceChildren();
@@ -663,7 +715,7 @@ prueba('Cambiar la fecha de compra', async () => {
   escribir(raiz, 'nombre', 'Pollo');
   escribir(raiz, 'fechaCompra', '2026-12-02');
   igual(caducidad(raiz), '2026-12-04');
-  escribir(raiz, 'fechaCompra', '');
+  quitarFecha(raiz).click();
   igual(caducidad(raiz), '2026-12-05');
 });
 

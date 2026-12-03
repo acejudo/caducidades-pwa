@@ -79,6 +79,23 @@ function activarCantidad({ cantidad }, { restar, sumar }) {
   actualizar();
 }
 
+// Botón ✕ dentro de la fecha de compra: la deja vacía y pasa el foco al campo; desactivado
+// con el campo vacío (product-form, "Quitar la fecha de compra"). Devuelve la función que
+// actualiza su estado, para llamarla tras aplicar un borrador.
+function activarQuitarFecha({ fechaCompra }, { quitarFecha }) {
+  const actualizar = () => { quitarFecha.disabled = !fechaCompra.value; };
+  quitarFecha.addEventListener('click', () => {
+    fechaCompra.value = '';
+    fechaCompra.dispatchEvent(new Event('input', { bubbles: true }));
+    fechaCompra.dispatchEvent(new Event('change', { bubbles: true }));
+    fechaCompra.focus();
+  });
+  fechaCompra.addEventListener('input', actualizar);
+  fechaCompra.addEventListener('change', actualizar);
+  actualizar();
+  return actualizar;
+}
+
 // Plazos rápidos bajo la fecha de caducidad (product-form, "Plazos rápidos de caducidad";
 // design.md §4): cada botón pone hoy + su plazo y lanza input y change (así se limpia el
 // error y se guarda en el borrador). Está marcado el plazo que da la fecha actual, y junto
@@ -186,6 +203,8 @@ function construirFormulario(valores, { edicion, hrefFoto, foto, imagen, obtener
     type: 'text', autocomplete: 'off', enterkeyhint: 'next', placeholder: 'Ej. Leche, Yogur, Pollo', required: true,
   });
   const fechaCompra = control('input', 'fechaCompra', { type: 'date' });
+  const quitarFecha = el('button', { type: 'button', class: 'campo__quitar', 'aria-label': 'Quitar fecha de compra' },
+    icono(ICONOS.cerrar));
   const tienda = control('select', 'tienda', {});
   tienda.append(el('option', { value: '', text: 'Sin tienda' }), ...opciones(TIENDAS, valores.tienda));
   const fechaCaducidad = control('input', 'fechaCaducidad', {
@@ -232,7 +251,7 @@ function construirFormulario(valores, { edicion, hrefFoto, foto, imagen, obtener
       miniatura.zona,
       campo('nombre', 'Nombre', nombre, { obligatorio: true })),
     el('div', { class: 'formulario__compra' },
-      campo('fechaCompra', 'Fecha de compra', fechaCompra, { opcional: true }),
+      campo('fechaCompra', 'Fecha de compra', el('div', { class: 'campo__dentro' }, fechaCompra, quitarFecha), { opcional: true }),
       campo('tienda', 'Tienda', tienda)),
     campo('fechaCaducidad', 'Fecha de caducidad', [el('div', { class: 'campo__fila' }, fechaCaducidad, quitarCaducidad), el('div', { class: 'plazos' }, plazos)],
       { obligatorio: true, ayuda: ayudaCaducidad }),
@@ -254,7 +273,7 @@ function construirFormulario(valores, { edicion, hrefFoto, foto, imagen, obtener
   return {
     form,
     controles,
-    botones: { restar, sumar, quitarCaducidad, guardar },
+    botones: { restar, sumar, quitarFecha, quitarCaducidad, guardar },
     plazos,
     ayudaCaducidad,
     notasPlegadas: { boton: botonNotas, zona: zonaNotas },
@@ -412,6 +431,7 @@ export function crearPantallaFormulario({
     estadoInicial = JSON.stringify({ valores: leerValores(partes.controles), foto: fotoGuardada });
     aplicarValores(partes.controles, borrador?.valores);
     activarCantidad(partes.controles, partes.botones);
+    activarQuitarFecha(partes.controles, partes.botones);
     activarPropuestas(partes);
     activarNotas(partes.controles, partes.notasPlegadas);
     activarGuardado(partes);

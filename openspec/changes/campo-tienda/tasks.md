@@ -7,10 +7,13 @@
 
 ## 2. Formulario (navegador)
 
-- [x] 2.1 Rojo: en `tests/navegador/formulario.test.js`, los escenarios de "Elegir la tienda", "Vaciar la fecha de compra" y "Campos del formulario". Verificar que fallan con `npm run test:navegador`.
-- [x] 2.2 Verde (design §2): desplegable, fila y CSS, sin la ✕ de compra. Retirar las pruebas de esa ✕ y añadir `tienda` donde se comparan todos los campos. Verificar con `npm run test:navegador` en verde, incluidos "Alta sin scroll" y "Edición sin scroll".
+- [x] 2.1 Rojo: en `tests/navegador/formulario.test.js`, los escenarios de "Elegir la tienda" y "Campos del formulario". Verificar que fallan con `npm run test:navegador`.
+- [x] 2.2 Verde (design §2): desplegable, fila y CSS. Añadir `tienda` donde se comparan todos los campos. Verificar con `npm run test:navegador` en verde, incluidos "Alta sin scroll" y "Edición sin scroll".
 - [x] 2.3 Rojo: los escenarios de "Última tienda". Verificar que fallan con `npm run test:navegador`.
 - [x] 2.4 Verde (design §3): última tienda en el alta; `docs/SPEC.md` §5.2 y `docs/DESIGN.md` §5.2. Verificar con `npm run test:navegador` en verde.
+
+- [x] 2.5 Rojo: los escenarios de "Quitar la fecha de compra", con la ✕ dentro del campo y sin tapar la fecha a 360 px. Verificar que fallan con `npm run test:navegador`.
+- [x] 2.6 Verde (design §2): ✕ dentro del campo; `docs/SPEC.md` y `docs/DESIGN.md` §5.2. Verificar con `npm run test:navegador` en verde.
 
 ## 3. Detalle (navegador)
 
@@ -23,7 +26,7 @@
 - [x] 4.2 Capturas a 360×740 del alta, la edición con notas y el Detalle con tienda: sin cortes, scroll del formulario ni errores de consola o CSP.
 - [x] 4.3 Repasar el diff con la regla de `CLAUDE.md` antes del *commit*.
 - [ ] 4.4 Manual (usuario): actualizar los dos móviles antes de poner la primera tienda.
-- [ ] 4.5 Manual (usuario): la fila se lee bien, la tienda se guarda y se recuerda, el Detalle la muestra, y la fecha de compra se puede vaciar desde el calendario.
+- [ ] 4.5 Manual (usuario): la fila se lee bien, la tienda se guarda y se recuerda, el Detalle la muestra, y la ✕ de la fecha de compra la vacía.
 
 ## Workflow follow-up
 
