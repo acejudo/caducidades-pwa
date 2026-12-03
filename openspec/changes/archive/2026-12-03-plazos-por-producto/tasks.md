@@ -28,7 +28,7 @@
 - [x] 5.3 Repasar el diff con la regla de `CLAUDE.md` antes del *commit*.
 - [x] 5.4 Manual (usuario), tras desplegar y abrir y cerrar la app: al escribir "Pollo" salen Nevera y la fecha estimada; al cambiar el sitio cambia la fecha; una fecha puesta a mano no cambia.
 
-- [ ] 5.5 Manual (usuario), tras desplegar de nuevo: la ✕ quita una fecha puesta a mano y, con "Pollo", vuelve la estimada.
+- [x] 5.5 Manual (usuario), tras desplegar de nuevo: la ✕ quita una fecha puesta a mano y, con "Pollo", vuelve la estimada.
 
 ## Workflow follow-up
 
