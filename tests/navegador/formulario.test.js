@@ -498,7 +498,7 @@ prueba('Fila a 360 px', async () => {
   }
 });
 
-prueba('la ✕ va dentro de la fecha de compra, sin taparla', async () => {
+prueba('la ✕ va fuera de la fecha de compra, antes de la tienda, sin cortarla', async () => {
   const ancho = zonaMovilFormulario.style.width;
   try {
     const raiz = await montarEnMovil({ hoy: () => HOY });
@@ -506,10 +506,11 @@ prueba('la ✕ va dentro de la fecha de compra, sin taparla', async () => {
     const campo = control(raiz, 'fechaCompra');
     const fecha = campo.getBoundingClientRect();
     const quitar = quitarFecha(raiz).getBoundingClientRect();
-    verdadero(quitar.left > fecha.left && quitar.right <= fecha.right + 1 && quitar.top >= fecha.top - 1 && quitar.bottom <= fecha.bottom + 1, 'dentro');
+    const tienda = control(raiz, 'tienda').getBoundingClientRect();
+    verdadero(quitar.left >= fecha.right - 1 && quitar.right <= tienda.left, 'entre la fecha y la tienda');
+    verdadero(quitar.top >= fecha.top - 1 && quitar.bottom <= fecha.bottom + 1, 'en la misma fila');
     verdadero(quitar.width >= 44 && quitar.height >= 44, 'tamaño táctil');
     const estilo = getComputedStyle(campo);
-    verdadero(parseFloat(estilo.paddingRight) >= quitar.width - 2, 'sitio reservado');
     const lienzo = document.createElement('canvas').getContext('2d');
     lienzo.font = estilo.font;
     const hueco = fecha.width - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight) - 2;

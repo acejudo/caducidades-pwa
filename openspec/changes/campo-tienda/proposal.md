@@ -10,7 +10,7 @@ Al revisar un producto no se sabe en qué tienda se compró. Guardarla permite c
 - Desplegable "Tienda" en el alta y en la edición, en la misma fila que la fecha de compra: Sin tienda, Mercadona, Lidl, Carrefour, Dia, Alcampo y Otra.
 - El alta empieza con la última tienda guardada en ese dispositivo.
 - El Detalle muestra la tienda, si la hay.
-- La ✕ de la fecha de compra pasa a estar dentro del propio campo, para que la fila quepa a 360 px. La ✕ de la fecha de caducidad se queda igual.
+- La ✕ de la fecha de compra se queda junto al campo, como la de caducidad, entre la fecha y la tienda.
 - El Listado y el buscador no cambian. Los productos que ya existen quedan sin tienda, sin migración.
 
 ## Capabilities
@@ -22,7 +22,7 @@ Ninguna.
 ### Modified Capabilities
 
 - `product-model`: campo `tienda`.
-- `product-form`: desplegable, última tienda y ✕ dentro de la fecha de compra.
+- `product-form`: desplegable y última tienda.
 - `product-detail`: tienda en los datos.
 
 ## Impact

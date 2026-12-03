@@ -79,7 +79,7 @@ function activarCantidad({ cantidad }, { restar, sumar }) {
   actualizar();
 }
 
-// Botón ✕ dentro de la fecha de compra: la deja vacía y pasa el foco al campo; desactivado
+// Botón ✕ junto a la fecha de compra: la deja vacía y pasa el foco al campo; desactivado
 // con el campo vacío (product-form, "Quitar la fecha de compra"). Devuelve la función que
 // actualiza su estado, para llamarla tras aplicar un borrador.
 function activarQuitarFecha({ fechaCompra }, { quitarFecha }) {
@@ -251,7 +251,7 @@ function construirFormulario(valores, { edicion, hrefFoto, foto, imagen, obtener
       miniatura.zona,
       campo('nombre', 'Nombre', nombre, { obligatorio: true })),
     el('div', { class: 'formulario__compra' },
-      campo('fechaCompra', 'Fecha de compra', el('div', { class: 'campo__dentro' }, fechaCompra, quitarFecha), { opcional: true }),
+      campo('fechaCompra', 'Fecha de compra', el('div', { class: 'campo__fila' }, fechaCompra, quitarFecha), { opcional: true }),
       campo('tienda', 'Tienda', tienda)),
     campo('fechaCaducidad', 'Fecha de caducidad', [el('div', { class: 'campo__fila' }, fechaCaducidad, quitarCaducidad), el('div', { class: 'plazos' }, plazos)],
       { obligatorio: true, ayuda: ayudaCaducidad }),

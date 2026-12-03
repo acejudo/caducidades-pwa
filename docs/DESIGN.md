@@ -125,7 +125,7 @@ Jerarquía clara:
 - Cabecera con flecha de volver + título; en modo edición, icono de papelera (Eliminar) a la derecha
 - Formulario vertical limpio:
   - Primera fila: miniatura cuadrada de 72 px a la izquierda (la foto, o una cámara con borde discontinuo si no hay) con una insignia azul de cámara, y el Nombre a la derecha. Al escribir el nombre se pone sola la ilustración que corresponde
-  - Fecha de compra (opcional), con la fecha de hoy en el alta y una ✕ dentro del campo para vaciarla, y Tienda (130 px) en la misma fila
+  - Fecha de compra (opcional), con la fecha de hoy en el alta y una ✕ al lado para vaciarla, y Tienda (130 px) en la misma fila
   - Fecha de caducidad (*), con su ✕ en la misma fila, con “En N días” a la derecha de la etiqueta (“Estimada · En N días” si la fecha del alta es la propuesta por el nombre) y debajo los plazos “+3 días”, “+1 semana”, “+2 semanas” y “+1 mes”
   - Dónde lo guardas: control segmentado de cuatro partes iguales (Nevera, Congelador, Despensa, Otros)
   - Cantidad + unidad

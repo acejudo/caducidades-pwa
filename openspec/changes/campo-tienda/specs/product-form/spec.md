@@ -23,7 +23,7 @@ Nuevo y Editar producto SHALL ofrecer en el desplegable Tienda, en este orden: S
 
 #### Scenario: Fila a 360 px
 - **WHEN** se muestra el formulario a 360 px de ancho
-- **THEN** la fecha de compra y la tienda están en la misma fila, sin cortarse sus textos ni sus etiquetas, y la fila no es más alta que una de un solo campo
+- **THEN** la fecha de compra, su ✕ y la tienda están en la misma fila, en ese orden, sin cortarse sus textos ni sus etiquetas, y la fila no es más alta que una de un solo campo
 
 ### Requirement: Última tienda
 Nuevo producto SHALL empezar con la tienda del último producto nuevo guardado en ese dispositivo, incluida "Sin tienda". Editar MUST NOT cambiarla. Si no hay ninguna, no está en la lista o no se puede leer, MUST empezar en "Sin tienda". Una tienda ya puesta MUST NOT contar como cambio sin guardar.
@@ -80,26 +80,3 @@ Cada campo MUST tener su etiqueta visible; los obligatorios llevan `*` y los opc
 #### Scenario: Elegir dónde se guarda
 - **WHEN** el usuario toca "Congelador" en Nuevo producto, rellena el resto y guarda
 - **THEN** el producto se guarda con la categoría "Congelador"
-
-### Requirement: Quitar la fecha de compra
-Dentro del campo Fecha de compra, a la derecha y sin tapar la fecha, SHALL haber un botón con el icono ✕ y el nombre accesible "Quitar fecha de compra", con el tamaño táctil mínimo. Al pulsarlo, el campo MUST quedar vacío y el foco pasa al campo. Si el campo ya está vacío, el botón está desactivado. Guardar con la fecha vacía MUST guardar el producto sin fecha de compra.
-
-#### Scenario: Alta sin fecha de compra
-- **WHEN** el usuario abre Nuevo producto, pulsa "Quitar fecha de compra", rellena nombre y fecha de caducidad y guarda
-- **THEN** el producto se guarda sin fecha de compra
-
-#### Scenario: Volver a elegir una fecha
-- **WHEN** el usuario quita la fecha de compra y después elige el 20/11/2026
-- **THEN** el botón vuelve a estar activo y el producto se guarda con fecha de compra 2026-11-20
-
-#### Scenario: Sin alto añadido
-- **WHEN** se muestra el formulario
-- **THEN** el botón está en la misma fila que el campo Fecha de compra y la fila no es más alta que la de Fecha de caducidad
-
-#### Scenario: Fecha vaciada en el borrador
-- **WHEN** el usuario quita la fecha de compra, va a Elegir foto y vuelve
-- **THEN** la fecha de compra sigue vacía y el botón está desactivado
-
-#### Scenario: Cancelar el alta sin tocar nada
-- **WHEN** el usuario abre Nuevo producto y pulsa la flecha de volver sin cambiar nada
-- **THEN** vuelve atrás sin pedir confirmación, aunque la fecha de compra venga rellena

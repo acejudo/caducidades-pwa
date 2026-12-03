@@ -12,8 +12,8 @@
 - [x] 2.3 Rojo: los escenarios de "Última tienda". Verificar que fallan con `npm run test:navegador`.
 - [x] 2.4 Verde (design §3): última tienda en el alta; `docs/SPEC.md` §5.2 y `docs/DESIGN.md` §5.2. Verificar con `npm run test:navegador` en verde.
 
-- [x] 2.5 Rojo: los escenarios de "Quitar la fecha de compra", con la ✕ dentro del campo y sin tapar la fecha a 360 px. Verificar que fallan con `npm run test:navegador`.
-- [x] 2.6 Verde (design §2): ✕ dentro del campo; `docs/SPEC.md` y `docs/DESIGN.md` §5.2. Verificar con `npm run test:navegador` en verde.
+- [x] 2.5 Rojo: los escenarios de "Quitar la fecha de compra", con la ✕ entre la fecha y la tienda y sin cortar la fecha a 360 px. Verificar que fallan con `npm run test:navegador`.
+- [x] 2.6 Verde (design §2): ✕ fuera del campo; `docs/SPEC.md` y `docs/DESIGN.md` §5.2. Verificar con `npm run test:navegador` en verde.
 
 ## 3. Detalle (navegador)
 
