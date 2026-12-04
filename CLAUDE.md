@@ -73,6 +73,17 @@ Antes de dar una tarea por terminada: `npm test` y `npm run test:navegador` en v
 - Todo archivo de lista que se guarda o se sube (al sincronizar o al crear la lista) sale de `prepararArchivo` (`sincronizacion.js`). Aplica los mismos topes que la lectura (`PRODUCTOS_MAX`, `ARCHIVO_MAX_BYTES`) y se llama **antes** de `guardarSincronizados`. Las descargas de `drive.js` pasan por `leerHasta`, que lee por partes y corta al pasar el tope; nunca `arrayBuffer()` directo.
 - Abrir la ventana de Google (renovar el token) solo desde un gesto del usuario.
 
+**Claude (API)**
+- Capas: `claude.js` (cliente `fetch` con `clave`, `fetch` y tiempo inyectables; Node), `clave-claude.js` (clave del dispositivo) y, por función, un módulo puro con `INSTRUCCIONES`, `ESQUEMA`, `MAX_TOKENS` y la validación (`tique.js`, `sugerencia.js`). Las pantallas reciben `clave` y `cliente` inyectados; las pruebas nunca llaman a la API real.
+- El esquema JSON no admite `minimum`, `maxLength` ni similares: los topes los aplica la validación de cada módulo, que trata la respuesta como datos de fuera (igual que lo que llega de Drive).
+- Los mensajes visibles salen de `MENSAJES_CLAUDE` por `motivo`, nunca del texto del error (`tests/calidad.test.js`). La clave nunca va a la consola ni a un mensaje.
+- Nada llama a Claude sin un toque del usuario. Lo que sugiere Claude se aprende con origen `"claude"`; si el usuario lo corrige, con `"tu"`.
+- En la interfaz se dice «ticket», no «tique»; los nombres internos (`tique.js`, `crearPantallaTique`, clases `tique__…`) siguen con `tique`.
+
+**Cambios en bloque**
+- Un reemplazo masivo de texto puede tocar identificadores. Tras uno, `npm test` (incluye `tests/navegacion.test.js`, que comprueba que cada ruta de `app.js` tiene su pantalla en `ui.js`) y prueba la pantalla con `captura-app.mjs`.
+- Antes de añadir una función a un módulo grande (`formulario.js`), busca que no exista ya otra con ese nombre: una declaración repetida sustituye a la anterior sin avisar.
+
 **Pruebas con streams**
 - Si una prueba comprueba que una descarga se corta (`ReadableStream` con `highWaterMark: 0` y un contador de `pull`), el cuerpo tiene que ser finito, aunque grande. Con uno infinito, el código sin el corte se cuelga en rojo en vez de fallar.
 

@@ -71,6 +71,17 @@ src/                    # la app (lo que se publica)
   js/drive.js           # cliente de Google Drive API (lista y fotos)
   js/fotos-reales.js    # compresión de las fotos de la cámara o la galería y pintado de la foto de un producto
   js/avisos.js          # aviso de caducidad del Listado y su interruptor de Ajustes (preferencia por dispositivo)
+  js/plazos.js          # sitio y plazo propuestos por el nombre: lo aprendido y la tabla fija
+  js/aprendidos.js      # plazos aprendidos: validación, nombres equivalentes y cuál vale para un nombre
+  js/plazos-aprendidos.js  # pantalla Plazos aprendidos (Ajustes)
+  js/ultima-tienda.js   # última tienda usada en el alta, por dispositivo
+  js/lectura.js         # lectura de respuestas HTTP con tope de tamaño (Drive y Claude)
+  js/claude.js          # cliente de la API de Claude (peticiones JSON con esquema y errores en español)
+  js/clave-claude.js    # clave de Claude guardada en el dispositivo
+  js/pantalla-clave.js  # pantalla Clave de Claude (Ajustes)
+  js/tique.js           # lectura de un ticket: instrucciones, esquema, validación y propuestas por línea
+  js/leer-tique.js      # pantalla Leer ticket: foto, lectura, revisión y alta de varios productos
+  js/sugerencia.js      # "Sugerir con Claude" en el alta: instrucciones, esquema y validación
   js/utils.js           # utilidades de DOM
   img/icons/            # icono de la app (icon.svg es el origen de los PNG)
   img/predeterminadas/  # fotos predeterminadas de productos
@@ -126,6 +137,17 @@ Para añadir o quitar una persona: actualiza los usuarios de prueba en Google, e
 3. Después, la otra cuenta toca para sincronizar. Si le pregunta si quiere crear una lista nueva, es que aún no le ha llegado la carpeta compartida: que responda **Ahora no** y lo intente cuando la vea en *Compartido conmigo*.
 
 Si por error las dos cuentas crean su propia lista, cada dispositivo sigue usando la que recuerda. Para quedarse con una sola, la cuenta que creó la más reciente borra su carpeta `Caducidades` de Drive y la otra cuenta le comparte la suya: en la siguiente sincronización, sus dispositivos pasan a la lista que queda (la creada primero) y suben sus productos, así que no se pierde nada.
+
+## Claude (opcional)
+
+Leer tickets y "Sugerir con Claude" usan la API de Claude con una clave de cada persona. Sin clave, el resto de la app funciona igual.
+
+1. En la [Claude Console](https://platform.claude.com), carga saldo (con unos pocos dólares hay para mucho) y deja la recarga automática desactivada.
+2. En **Settings → Spend limits**, pon un límite mensual bajo.
+3. Crea un espacio de trabajo para la app y, en **API keys**, una clave en ese espacio (una por persona, para poder retirarlas por separado). Se muestra una sola vez.
+4. En la app: **Ajustes → Clave de Claude**, pégala, **Guardar clave** y **Probar clave**.
+
+La clave se guarda solo en ese dispositivo, solo se envía a `https://api.anthropic.com/v1/messages` y se borra al cerrar sesión. Nunca la pegues en el repositorio, en un chat ni en un archivo de configuración. Si se filtra, bórrala en la Console y crea otra.
 
 ## Seguridad
 
