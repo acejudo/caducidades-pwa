@@ -1,4 +1,4 @@
-// Lectura de un tique con Claude: qué se le pide, cómo se valida la respuesta y qué sitio
+// Lectura de un ticket con Claude: qué se le pide, cómo se valida la respuesta y qué sitio
 // y fecha se proponen para cada línea. Spec: receipt-import. Puro: se prueba en Node.
 
 import { CATEGORIAS, UNIDADES, TIENDAS, TIENDA_MAX, CANTIDAD_MAX } from './constantes.js';
@@ -11,12 +11,12 @@ import { ErrorClaude } from './claude.js';
 export const MAX_TOKENS = 4000;
 export const LINEAS_MAX = 60;
 
-export const INSTRUCCIONES = `Lees la foto de un tique de compra de un supermercado español.
+export const INSTRUCCIONES = `Lees la foto de un ticket de compra de un supermercado español.
 Devuelve solo lo que pide el esquema:
-- esTique: false si la foto no es un tique de compra o no se puede leer.
+- esTique: false si la foto no es un ticket de compra o no se puede leer.
 - tienda: el nombre comercial de la tienda (por ejemplo, "Mercadona"), o null.
-- fechaCompra: la fecha del tique en formato AAAA-MM-DD, o null.
-- lineas: una por producto comprado, en el orden del tique. No incluyas el total, los impuestos (IVA), la forma de pago, los descuentos ni otras líneas que no sean productos.
+- fechaCompra: la fecha del ticket en formato AAAA-MM-DD, o null.
+- lineas: una por producto comprado, en el orden del ticket. No incluyas el total, los impuestos (IVA), la forma de pago, los descuentos ni otras líneas que no sean productos.
 Para cada línea:
 - nombre: el nombre del producto en español, legible y sin abreviaturas, con mayúscula inicial ("PAN M. NATURAL" → "Pan de molde natural"; "PECHUGUITA POLLO ASA" → "Pechuga de pollo asada").
 - cantidad y unidad: el número de unidades que aparece delante del nombre, con unidad "ud". Los productos a peso cuentan como cantidad 1 y unidad "ud", aunque el peso aparezca en la línea siguiente.

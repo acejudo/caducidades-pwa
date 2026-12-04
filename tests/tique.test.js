@@ -1,10 +1,10 @@
-// Pruebas de la lectura de un tique (src/js/tique.js), con un tique inventado que imita
+// Pruebas de la lectura de un ticket (src/js/tique.js), con un ticket inventado que imita
 // el formato de uno real. Spec: receipt-import.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const tique = await import('../src/js/tique.js').catch(() => ({}));
-const { ESQUEMA, INSTRUCCIONES, MAX_TOKENS, LINEAS_MAX, validarLectura, proponerLinea, textoOmitidas } = tique;
+const ticket = await import('../src/js/tique.js').catch(() => ({}));
+const { ESQUEMA, INSTRUCCIONES, MAX_TOKENS, LINEAS_MAX, validarLectura, proponerLinea, textoOmitidas } = ticket;
 const { nuevoPlazo } = await import('../src/js/aprendidos.js');
 const { UNIDADES, CATEGORIAS } = await import('../src/js/constantes.js');
 
@@ -28,7 +28,7 @@ test('esquema e instrucciones', () => {
   for (const idea of ['español', 'peso', 'total', 'esAlimento']) assert.ok(INSTRUCCIONES.toLowerCase().includes(idea.toLowerCase()), idea);
 });
 
-test('Ejemplo de tique', () => {
+test('Ejemplo de ticket', () => {
   const r = validarLectura(lectura([
     linea('Pechuga de pollo asada', { cantidad: 3 }),
     linea('Plátano', { sitio: 'Despensa', dias: 5 }),
@@ -71,7 +71,7 @@ test('Demasiadas líneas o forma no válida', () => {
   }
 });
 
-test('No es un tique', () => {
+test('No es un ticket', () => {
   assert.equal(validarLectura(lectura([linea('Leche')], { esTique: false }), HOY).lineas.length, 0);
   assert.equal(validarLectura(lectura([linea('Bolsa', { esAlimento: false })]), HOY).lineas.length, 0);
 });

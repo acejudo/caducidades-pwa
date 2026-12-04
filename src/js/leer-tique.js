@@ -1,11 +1,12 @@
-// Pantalla Leer tique: foto, lectura con Claude, revisión y alta de los productos.
-// Spec: receipt-import (y learned-shelf-life, "Aprender del tique"). No importa ui.js,
+// Pantalla Leer ticket: foto, lectura con Claude, revisión y alta de los productos.
+// Spec: receipt-import (y learned-shelf-life, "Aprender del ticket"). No importa ui.js,
 // auth.js ni config.js (tests/navegador/leer-tique.test.js). La foto solo vive en memoria.
 
 import { crearProductos, listarPlazos, guardarPlazo, ErrorLimiteProductos } from './storage.js';
 import { clavePorDefecto } from './clave-claude.js';
 import { crearClienteClaude, ErrorClaude, MENSAJES_CLAUDE } from './claude.js';
-import { comprimirFoto } from './fotos-reales.js';
+import { comprimirFoto, pintarFoto } from './fotos-reales.js';
+import { sugerirFoto } from './fotos.js';
 import {
   ESQUEMA, INSTRUCCIONES, MAX_TOKENS, validarLectura, proponerLinea, textoOmitidas,
 } from './tique.js';
@@ -19,6 +20,13 @@ import { ICONOS } from './iconos.js';
 import { el, icono } from './utils.js';
 
 const LADO_TIQUE = 2000;
+const LADO_MINIATURA = 44;
+
+// Foto predeterminada que sugiere el nombre, o sin foto (receipt-import, "Foto de cada línea").
+function fotoPara(nombre) {
+  const sugerida = sugerirFoto(nombre);
+  return sugerida ? { tipo: 'predeterminada', valor: sugerida.id } : { tipo: 'ninguna', valor: null };
+}
 const SIN_ALIMENTOS = 'No se ha podido leer ningún alimento. Prueba con otra foto más nítida.';
 
 // Contenido de un Blob en base64, sin el prefijo "data:…;base64,".
@@ -47,7 +55,7 @@ export function crearPantallaTique({
   hoy = () => new Date(),
 } = {}) {
   const almacen = { crearProductos, listarPlazos, guardarPlazo, ...almacenInyectado };
-  const elemento = el('section', { class: 'tique' });
+  const elemento = el('section', { class: 'ticket' });
   let lectura = 0; // número de la lectura en curso: una respuesta antigua se ignora
   let foto = null; // { mediaType, datos } de la última foto, para reintentar
   let filas = []; // filas de la revisión
@@ -76,14 +84,14 @@ export function crearPantallaTique({
     enRevision = false;
     if (!clave.leer()) {
       elemento.replaceChildren(el('div', { class: 'tique__inicio' },
-        el('p', { class: 'tique__estado', text: 'Para leer tiques hace falta la clave de Claude' }),
+        el('p', { class: 'tique__estado', text: 'Para leer tickets hace falta la clave de Claude' }),
         el('a', { href: '#/ajustes/clave', class: 'btn btn--secundario btn--bloque', text: 'Clave de Claude' })));
       return;
     }
     elemento.replaceChildren(el('div', { class: 'tique__inicio' }, ...[
       mensaje
         ? el('p', { class: 'formulario__aviso', role: 'alert', text: mensaje })
-        : el('p', { class: 'tique__ayuda', text: 'Haz una foto del tique entero, con buena luz, o elígela de la galería. La foto no se guarda: solo se envía a Claude.' }),
+        : el('p', { class: 'tique__ayuda', text: 'Haz una foto del ticket entero, con buena luz, o elígela de la galería. La foto no se guarda: solo se envía a Claude.' }),
       reintentar && foto && el('button', { type: 'button', class: 'btn btn--primario btn--bloque', text: 'Reintentar', onClick: () => leer() }),
       botonesFoto(),
     ].filter(Boolean)));
@@ -98,7 +106,7 @@ export function crearPantallaTique({
       if (numero !== lectura) return;
       foto = { mediaType: blob.type || 'image/jpeg', datos };
     } catch (error) {
-      console.warn('No se pudo preparar la foto del tique:', error?.name);
+      console.warn('No se pudo preparar la foto del ticket:', error?.name);
       if (numero === lectura) pintarInicio('No se pudo abrir la foto. Prueba con otra.');
       return;
     }
@@ -107,7 +115,7 @@ export function crearPantallaTique({
 
   function pintarLeyendo() {
     enRevision = false;
-    elemento.replaceChildren(el('p', { class: 'tique__estado', role: 'status', text: 'Leyendo el tique…' }));
+    elemento.replaceChildren(el('p', { class: 'tique__estado', role: 'status', text: 'Leyendo el ticket…' }));
   }
 
   async function leer(numero = ++lectura) {
@@ -117,7 +125,7 @@ export function crearPantallaTique({
     try {
       const respuesta = await cliente.pedirJson({
         sistema: INSTRUCCIONES,
-        contenido: [{ tipo: 'imagen', ...foto }, { tipo: 'texto', texto: 'Lee este tique.' }],
+        contenido: [{ tipo: 'imagen', ...foto }, { tipo: 'texto', texto: 'Lee este ticket.' }],
         esquema: ESQUEMA,
         maxTokens: MAX_TOKENS,
       });
@@ -190,8 +198,12 @@ export function crearPantallaTique({
     const fecha = el('input', { type: 'date', name: 'fechaCaducidad', id: id('caducidad'), class: 'campo__control', 'aria-label': 'Fecha de caducidad' });
     fecha.value = propuesta.fechaCaducidad;
     const error = el('p', { class: 'campo__error', hidden: true });
+    const miniatura = el('span', { class: 'fila-tique__foto', 'aria-hidden': 'true' });
+    const repintar = () => pintarFoto(miniatura, { foto: fotoPara(nombre.value) }, { ancho: LADO_MINIATURA, alto: LADO_MINIATURA });
+    repintar();
+    nombre.addEventListener('input', repintar);
     const elemento = el('li', { class: 'fila-tique' },
-      el('div', { class: 'fila-tique__cabeza' }, marcado, nombre),
+      el('div', { class: 'fila-tique__cabeza' }, marcado, miniatura, nombre),
       el('div', { class: 'fila-tique__datos' }, cantidad, unidad, sitio),
       fecha,
       error);
@@ -220,6 +232,7 @@ export function crearPantallaTique({
         fechaCaducidad: fila.fecha.value,
         fechaCompra: desde(),
         tienda: selectTienda.value,
+        foto: fotoPara(fila.nombre.value),
       });
       const errores = validarProducto(producto);
       const mensajes = Object.values(errores);
@@ -250,7 +263,7 @@ export function crearPantallaTique({
     navegacion.reemplazar('/listado');
   }
 
-  // learned-shelf-life, "Aprender del tique".
+  // learned-shelf-life, "Aprender del ticket".
   async function aprender(marcadas, datos) {
     for (const [i, fila] of marcadas.entries()) {
       const tocada = fila.fechaTocada || fila.sitioTocado;
@@ -272,7 +285,7 @@ export function crearPantallaTique({
     if (enRevision) {
       const descartar = await confirmar({
         titulo: '¿Descartar los cambios?',
-        mensaje: 'Los productos del tique no se añadirán.',
+        mensaje: 'Los productos del ticket no se añadirán.',
         aceptar: 'Descartar',
         cancelar: 'Seguir editando',
       });

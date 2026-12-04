@@ -124,7 +124,7 @@ No se publicará en ninguna tienda de aplicaciones.
   - Nombre
   - Tiempo relativo con el color de su urgencia (“Hace 4 días”, “Ayer”, “Hoy”, “Mañana”, “En 7 días”) y fecha corta (“21 nov”, o “30 ene 2027” si es de otro año)
   - Cantidad a la derecha, solo si no es “1 ud”
-- Botón flotante “Añadir” (icono + y texto), que abre un menú: “Producto” (Nuevo producto) o “Desde tique” (Leer tique); la lista deja hueco al final para que no tape la última fila
+- Botón flotante “Añadir” (icono + y texto), que abre un menú: “Producto” (Nuevo producto) o “Desde ticket” (Leer ticket); la lista deja hueco al final para que no tape la última fila
 - Al pulsar un producto → va a Detalle
 - Deslizar (swipe) → opción de eliminar
 - Sin barra de navegación inferior
@@ -171,12 +171,12 @@ En un móvil de 390×740 el alta y la edición caben enteras sin hacer scroll.
 - Notas
 - Botones: Editar | Eliminar
 
-### 5.6 Leer tique
+### 5.6 Leer ticket
 
-- Una sola foto del tique (cámara o galería). Se reduce, se envía a Claude y no se guarda.
+- Una sola foto del ticket (cámara o galería). Se reduce, se envía a Claude y no se guarda.
 - Claude devuelve la tienda, la fecha y cada línea con un nombre legible, la cantidad, la unidad, si es alimento, el sitio y los días. Lo que no es alimento no aparece ("N líneas omitidas"), los productos a peso cuentan como 1 ud y las líneas repetidas se juntan.
 - Sitio y fecha de cada producto: primero lo aprendido y la tabla fija, aplicados al nombre legible; si no hay nada, lo que sugiere Claude.
-- Revisión: tienda y fecha de compra arriba y una fila por producto, marcada y editable. "Añadir N productos" los guarda a la vez y aprende los plazos.
+- Revisión: tienda y fecha de compra arriba y una fila por producto, marcada y editable, con la foto que sugiere su nombre (con la que se guarda). "Añadir N productos" los guarda a la vez y aprende los plazos.
 
 ### 5.5 Ajustes
 

@@ -75,7 +75,7 @@ test('cuerpo de la petición', async () => {
   const c = cliente();
   await c.pedirJson({
     sistema: 'Instrucciones',
-    contenido: [{ tipo: 'imagen', mediaType: 'image/jpeg', datos: 'QUJD' }, { tipo: 'texto', texto: 'Lee el tique' }],
+    contenido: [{ tipo: 'imagen', mediaType: 'image/jpeg', datos: 'QUJD' }, { tipo: 'texto', texto: 'Lee el ticket' }],
     esquema: ESQUEMA,
     maxTokens: 500,
   });
@@ -88,7 +88,7 @@ test('cuerpo de la petición', async () => {
     output_config: { format: { type: 'json_schema', schema: ESQUEMA } },
     messages: [{ role: 'user', content: [
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'QUJD' } },
-      { type: 'text', text: 'Lee el tique' },
+      { type: 'text', text: 'Lee el ticket' },
     ] }],
   });
 });

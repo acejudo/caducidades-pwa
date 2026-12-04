@@ -194,11 +194,11 @@ prueba('Añadir producto', async () => {
   }
 });
 
-prueba('Añadir desde tique', async () => {
+prueba('Añadir desde ticket', async () => {
   try {
     await abrirMenu();
-    const tique = [...menuAnadir().querySelectorAll('a')].find((a) => a.textContent.trim() === 'Desde tique');
-    igual(tique?.getAttribute('href'), '#/tique');
+    const ticket = [...menuAnadir().querySelectorAll('a')].find((a) => a.textContent.trim() === 'Desde ticket');
+    igual(ticket?.getAttribute('href'), '#/ticket');
   } finally {
     cerrarMenus();
   }

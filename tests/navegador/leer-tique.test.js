@@ -1,6 +1,6 @@
-// Pruebas de la pantalla Leer tique (src/js/leer-tique.js) con un cliente de Claude falso,
+// Pruebas de la pantalla Leer ticket (src/js/leer-tique.js) con un cliente de Claude falso,
 // una compresión falsa y el almacenamiento real de pruebas. Spec: receipt-import (y
-// learned-shelf-life, "Aprender del tique").
+// learned-shelf-life, "Aprender del ticket").
 import { prueba, antesDeCada, igual, igualProfundo, verdadero } from './runner.js';
 
 const storage = await import('../../src/js/storage.js').catch(() => ({}));
@@ -88,7 +88,7 @@ async function esperarA(condicion, ms = 2000) {
 function elegirFoto(raiz, origen = 'galeria') {
   const input = raiz.querySelector(`input[type="file"][data-origen="${origen}"]`);
   const datos = new DataTransfer();
-  datos.items.add(new File(['x'], 'tique.jpg', { type: 'image/jpeg' }));
+  datos.items.add(new File(['x'], 'ticket.jpg', { type: 'image/jpeg' }));
   input.files = datos.files;
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
@@ -109,7 +109,7 @@ const plazos = async () => (await storage.listarPlazos()).map((p) => `${p.nombre
 prueba('Sin clave', async () => {
   clave = null;
   const raiz = await montar();
-  verdadero(texto(raiz).includes('Para leer tiques hace falta la clave de Claude'));
+  verdadero(texto(raiz).includes('Para leer tickets hace falta la clave de Claude'));
   igual(raiz.querySelector('a[href="#/ajustes/clave"]')?.textContent.trim(), 'Clave de Claude');
   igual(boton(raiz, 'Hacer foto'), null);
   igual(boton(raiz, 'Galería'), null);
@@ -123,7 +123,7 @@ prueba('inicio con clave', async () => {
   verdadero(!/\b(false|null|undefined)\b/.test(texto(raiz)));
 });
 
-prueba('Abrir y volver del tique', async () => {
+prueba('Abrir y volver del ticket', async () => {
   await montar();
   igual(await pantalla.antesDeVolver(), true);
   igual(confirmaciones.length, 0);
@@ -149,7 +149,7 @@ prueba('Lectura correcta', async () => {
   const raiz = await montar();
   elegirFoto(raiz);
   await esperarA(() => peticiones.length === 1);
-  verdadero(texto(raiz).includes('Leyendo el tique…'));
+  verdadero(texto(raiz).includes('Leyendo el ticket…'));
   soltar();
   await esperarA(() => filas(raiz).length === 3);
   igualProfundo(filas(raiz).map((f) => de(f, 'nombre').value), ['Yogur de limón', 'Hummus', 'Pechuga de pollo asada']);
@@ -170,7 +170,7 @@ prueba('Salir mientras lee', async () => {
   igual(filas(raiz).length, 0);
 });
 
-prueba('No es un tique', async () => {
+prueba('No es un ticket', async () => {
   responder = async () => ({ ...structuredClone(TIQUE), esTique: false });
   const raiz = await montar();
   elegirFoto(raiz);
@@ -350,4 +350,39 @@ prueba('los botones de foto caben en una línea a 360 px', async () => {
     verdadero(b.getBoundingClientRect().height <= 60, `${t} mide ${b.getBoundingClientRect().height} px`);
     verdadero(b.scrollWidth <= b.clientWidth, `${t} no se sale`);
   }
+});
+
+// ---------- Foto de cada línea ----------
+
+const FOTOS = { esTique: true, tienda: null, fechaCompra: '2026-12-03', lineas: [linea('Pechuga de pollo asada', { dias: 4 }), linea('Lomo adobado')] };
+const miniatura = (fila) => fila.querySelector('.fila-tique__foto');
+const fotoDe = (fila) => miniatura(fila)?.querySelector('img')?.getAttribute('src') ?? null;
+
+prueba('Foto sugerida en la revisión', async () => {
+  responder = async () => structuredClone(FOTOS);
+  const raiz = await revision();
+  const [pollo, lomo] = filas(raiz);
+  verdadero(fotoDe(pollo)?.endsWith('/img/predeterminadas/pollo.svg'), fotoDe(pollo));
+  igual(fotoDe(lomo), null);
+  verdadero(miniatura(lomo)?.querySelector('svg'), 'icono sin foto');
+  verdadero(miniatura(pollo).compareDocumentPosition(de(pollo, 'nombre')) & Node.DOCUMENT_POSITION_FOLLOWING, 'junto al nombre, antes');
+});
+
+prueba('La foto sigue al nombre', async () => {
+  responder = async () => structuredClone(FOTOS);
+  const raiz = await revision();
+  cambiar(de(filas(raiz)[1], 'nombre'), 'Queso curado');
+  verdadero(fotoDe(filas(raiz)[1])?.endsWith('/img/predeterminadas/queso.svg'));
+  cambiar(de(filas(raiz)[0], 'nombre'), 'Lomo');
+  igual(fotoDe(filas(raiz)[0]), null);
+});
+
+prueba('Foto guardada', async () => {
+  responder = async () => structuredClone(FOTOS);
+  const raiz = await revision();
+  anadir(raiz).click();
+  await esperarA(() => navegaciones.length === 1);
+  const porNombre = Object.fromEntries((await storage.listarProductos()).map((p) => [p.nombre, p.foto]));
+  igualProfundo(porNombre['Pechuga de pollo asada'], { tipo: 'predeterminada', valor: 'pollo' });
+  igualProfundo(porNombre['Lomo adobado'], { tipo: 'ninguna', valor: null });
 });

@@ -2,13 +2,13 @@
 
 ## Context
 
-`claude.js` hace peticiones JSON con esquema. `comprimirFoto` reduce imágenes; `plazos.js` propone sitio y días con lo aprendido; `storage.js` crea productos uno a uno. El ejemplo de tique real (fuera del repositorio) trae la cantidad delante, el peso en la línea siguiente, abreviaturas y líneas de bolsas, totales e impuestos.
+`claude.js` hace peticiones JSON con esquema. `comprimirFoto` reduce imágenes; `plazos.js` propone sitio y días con lo aprendido; `storage.js` crea productos uno a uno. El ejemplo de ticket real (fuera del repositorio) trae la cantidad delante, el peso en la línea siguiente, abreviaturas y líneas de bolsas, totales e impuestos.
 
 ## Goals / Non-Goals
 
-**Goals:** lógica pura en Node, con tiques inventados como ejemplos.
+**Goals:** lógica pura en Node, con tickets inventados como ejemplos.
 
-**Non-Goals:** varias fotos por tique, guardar la foto y leer precios.
+**Non-Goals:** varias fotos por ticket, guardar la foto y leer precios.
 
 ## Decisions
 
@@ -35,11 +35,11 @@ Un `<dialog>` con dos enlaces. El botón conserva la etiqueta "Añadir".
 ### 7. Estrategia de pruebas
 - **Node:** `tique.js` (esquema, validación, juntar, proponer, ejemplo inventado), excepciones y `SHELL_FILES`.
 - **Navegador:** menú, pantalla con un cliente falso (estados, errores, revisión, añadir, salir) y `crearProductos`.
-- **Manual:** el tique real con la clave real en el móvil.
+- **Manual:** el ticket real con la clave real en el móvil.
 
 ## Risks / Trade-offs
 
 - [Claude lee mal una línea] → todo es editable y se puede desmarcar.
-- [Un tique muy largo no se lee bien en una foto] → dos lecturas.
+- [Un ticket muy largo no se lee bien en una foto] → dos lecturas.
 - [Plazos sugeridos poco precisos] → se ven como fecha editable y se corrigen; así se aprenden.
 - [Coste] → una petición por foto, solo al elegirla; el límite de gasto de la cuenta lo acota.

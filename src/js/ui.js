@@ -221,7 +221,7 @@ export const pantallas = {
 
   clave: () => crearPantallaClave().elemento,
 
-  tique: () => {
+  ticket: () => {
     const { elemento, antesDeVolver } = crearPantallaTique();
     return { elemento, antesDeVolver };
   },

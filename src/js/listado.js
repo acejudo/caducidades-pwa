@@ -90,14 +90,14 @@ function fila(producto, hoy, alEliminar, obtenerFoto) {
 // inmediato y se rellena al leer los productos; `cargado` es la promesa de esa primera
 // lectura (la usan las pruebas). Las dependencias se pueden sustituir en las pruebas.
 // Menú de "Añadir" (product-list, "Navegación desde el listado"): "Producto" o "Desde
-// tique". Se cierra al elegir, con Escape o tocando fuera.
+// ticket". Se cierra al elegir, con Escape o tocando fuera.
 function abrirMenuAnadir(evento) {
   const origen = evento.currentTarget;
   const opcion = (href, texto, svg) => el('a', { href, class: 'menu-anadir__opcion' }, icono(svg), el('span', { text: texto }));
   const dialogo = el('dialog', { class: 'dialogo menu-anadir', 'aria-label': 'Añadir' },
     el('nav', { class: 'menu-anadir__opciones' },
       opcion('#/producto/nuevo', 'Producto', ICONOS.mas),
-      opcion('#/tique', 'Desde tique', ICONOS.camara)));
+      opcion('#/ticket', 'Desde ticket', ICONOS.camara)));
   const cerrar = () => {
     if (dialogo.open) dialogo.close();
     dialogo.remove();

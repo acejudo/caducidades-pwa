@@ -78,7 +78,7 @@ Jerarquía clara:
 - **Primario**: Fondo azul, texto blanco, bordes muy redondeados, altura generosa
 - **Secundario / Cancelar**: Fondo blanco o gris claro, borde sutil
 - **Peligro (Eliminar)**: Fondo rojo o texto rojo
-- **Flotante (“Añadir”)**: Píldora azul con icono + y texto, esquina inferior derecha. Abre un menú con “Producto” y “Desde tique”
+- **Flotante (“Añadir”)**: Píldora azul con icono + y texto, esquina inferior derecha. Abre un menú con “Producto” y “Desde ticket”
 
 ### 4.2 Filas de producto (Listado)
 - Filas compactas de dos líneas (al menos 64 px), agrupadas por sección en una tarjeta blanca con borde y sombra suaves y separadores finos
@@ -151,10 +151,10 @@ Jerarquía clara:
 - Notas
 - Botones: “Editar” y “Eliminar”
 
-### 5.6 Leer tique
+### 5.6 Leer ticket
 - Inicio: texto de ayuda y “Hacer foto” y “Galería” en una fila; sin clave, un enlace a “Clave de Claude”
-- “Leyendo el tique…” mientras Claude responde; los errores, con “Reintentar” y los botones de foto
-- Revisión: tienda y fecha de compra en una fila; “N líneas omitidas”; una tarjeta por producto (casilla y nombre; cantidad, unidad y sitio; fecha de caducidad); barra fija abajo con “Añadir N productos”
+- “Leyendo el ticket…” mientras Claude responde; los errores, con “Reintentar” y los botones de foto
+- Revisión: tienda y fecha de compra en una fila; “N líneas omitidas”; una tarjeta por producto (casilla, miniatura de la foto sugerida y nombre; cantidad, unidad y sitio; fecha de caducidad); barra fija abajo con “Añadir N productos”
 
 ### 5.5 Ajustes
 - Sección de sincronización con Google Drive (nube y nombre del servicio en una fila + estado + botón “Sincronizar ahora”)

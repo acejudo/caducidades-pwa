@@ -1839,6 +1839,30 @@ button.detalle__foto:focus-visible {
   accent-color: var(--color-primario);
 }
 
+.fila-tique__foto {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radio-sm);
+  background: var(--color-fondo-input);
+  color: var(--color-texto-secundario);
+  overflow: hidden;
+}
+
+.fila-tique__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.fila-tique__foto svg {
+  width: 24px;
+  height: 24px;
+}
+
 .fila-tique__datos {
   display: grid;
   grid-template-columns: 64px 72px minmax(0, 1fr);

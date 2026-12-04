@@ -44,6 +44,6 @@ test('Abrir y volver de la clave', () => {
   assert.match(opcionesDe('/ajustes/clave'), /titulo: 'Clave de Claude', padre: '\/ajustes'/);
 });
 
-test('Abrir y volver del tique', () => {
-  assert.match(opcionesDe('/tique'), /titulo: 'Leer tique', padre: '\/listado'/);
+test('Abrir y volver del ticket', () => {
+  assert.match(opcionesDe('/ticket'), /titulo: 'Leer ticket', padre: '\/listado'/);
 });

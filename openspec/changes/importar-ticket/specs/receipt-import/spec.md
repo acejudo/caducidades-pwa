@@ -2,26 +2,26 @@
 
 ## Purpose
 
-Define cómo la app lee la foto de un tique con Claude y añade sus productos tras revisarlos.
+Define cómo la app lee la foto de un ticket con Claude y añade sus productos tras revisarlos.
 
 ## ADDED Requirements
 
-### Requirement: Foto del tique
-La pantalla "Leer tique" SHALL ofrecer "Hacer foto" y "Galería". Sin clave de Claude MUST explicar que hace falta y enlazar a la pantalla de la clave. La foto MUST reducirse a 2000 px en el lado mayor y MUST NOT guardarse en el dispositivo ni en Drive: solo se envía a Claude.
+### Requirement: Foto del ticket
+La pantalla "Leer ticket" SHALL ofrecer "Hacer foto" y "Galería". Sin clave de Claude MUST explicar que hace falta y enlazar a la pantalla de la clave. La foto MUST reducirse a 2000 px en el lado mayor y MUST NOT guardarse en el dispositivo ni en Drive: solo se envía a Claude.
 
 #### Scenario: Sin clave
-- **WHEN** se abre "Leer tique" sin clave guardada
-- **THEN** se ve "Para leer tiques hace falta la clave de Claude" y un enlace a "Clave de Claude", sin botones de foto
+- **WHEN** se abre "Leer ticket" sin clave guardada
+- **THEN** se ve "Para leer tickets hace falta la clave de Claude" y un enlace a "Clave de Claude", sin botones de foto
 
 #### Scenario: Elegir la foto
 - **WHEN** el usuario elige una foto de 4000×3000 px
 - **THEN** se envía una imagen de 2000×1500 px como mucho y no se guarda ninguna foto
 
-### Requirement: Leer el tique
-Con la foto elegida, la app SHALL mostrar "Leyendo el tique…" y pedir a Claude un JSON con: si es un tique, la tienda, la fecha de compra y, por línea, nombre legible en español, cantidad, unidad, si es alimento, sitio y días. Las líneas que no son productos (total, impuestos, pago) MUST NOT incluirse. Salir mientras lee MUST descartar la respuesta.
+### Requirement: Leer el ticket
+Con la foto elegida, la app SHALL mostrar "Leyendo el ticket…" y pedir a Claude un JSON con: si es un ticket, la tienda, la fecha de compra y, por línea, nombre legible en español, cantidad, unidad, si es alimento, sitio y días. Las líneas que no son productos (total, impuestos, pago) MUST NOT incluirse. Salir mientras lee MUST descartar la respuesta.
 
 #### Scenario: Lectura correcta
-- **WHEN** Claude devuelve un tique válido
+- **WHEN** Claude devuelve un ticket válido
 - **THEN** se muestra la revisión con sus productos
 
 #### Scenario: Salir mientras lee
@@ -39,18 +39,18 @@ La respuesta SHALL validarse antes de usarla: como mucho 60 líneas. Una línea 
 - **WHEN** la respuesta tiene 61 líneas o no tiene la forma pedida
 - **THEN** se ve "Claude no ha dado una respuesta válida. Inténtalo de nuevo."
 
-#### Scenario: No es un tique
-- **WHEN** Claude indica que la foto no es un tique, o no hay ningún alimento
+#### Scenario: No es un ticket
+- **WHEN** Claude indica que la foto no es un ticket, o no hay ningún alimento
 - **THEN** se ve "No se ha podido leer ningún alimento. Prueba con otra foto más nítida." con "Hacer foto" y "Galería"
 
 #### Scenario: Tienda y fecha
 - **WHEN** la tienda tiene 41 caracteres o la fecha es posterior a hoy
 - **THEN** la tienda queda en "Sin tienda" y la fecha de compra, en hoy
 
-### Requirement: Líneas del tique
+### Requirement: Líneas del ticket
 Las líneas que no son alimento SHALL quitarse y contarse: "1 línea omitida" o "N líneas omitidas". Las líneas con el mismo nombre (sin mayúsculas, acentos ni plural final) y la misma unidad MUST juntarse sumando la cantidad. Los productos a peso cuentan como 1 ud.
 
-#### Scenario: Ejemplo de tique
+#### Scenario: Ejemplo de ticket
 - **WHEN** Claude lee "Pechuga de pollo asada" (3 ud), "Plátano" (1 ud), "Bolsa de plástico" y "Pañuelos" (no alimentos) y dos veces "Yogur de limón" (1 ud)
 - **THEN** la revisión muestra "Pechuga de pollo asada" 3 ud, "Plátano" 1 ud y "Yogur de limón" 2 ud, y "2 líneas omitidas"
 
@@ -62,7 +62,7 @@ Cada línea SHALL tomar sitio y días de `shelf-life` y `learned-shelf-life`, us
 - **THEN** se proponen Nevera y 21 días, los de la tabla
 
 #### Scenario: Nombre legible
-- **WHEN** el tique dice "PAN M. NATURAL", Claude lo lee como "Pan de molde natural" y sugiere Despensa y 10 días
+- **WHEN** el ticket dice "PAN M. NATURAL", Claude lo lee como "Pan de molde natural" y sugiere Despensa y 10 días
 - **THEN** se proponen Despensa y 10 días, no los 3 del pan
 
 #### Scenario: Sin días
@@ -83,6 +83,21 @@ La revisión SHALL mostrar arriba la tienda (desplegable de `product-form`) y la
 #### Scenario: Cambiar la fecha de compra
 - **WHEN** el usuario cambia la fecha de compra un día antes, tras haber cambiado a mano la caducidad de un producto
 - **THEN** las demás fechas se adelantan un día y la de ese producto no cambia
+
+### Requirement: Foto de cada línea
+Cada fila de la revisión SHALL mostrar, junto al nombre, la foto que sugiere `product-photos` para su nombre o, si no hay, el icono de producto sin foto. MUST cambiar al cambiar el nombre. Al añadir, cada producto MUST guardarse con esa foto predeterminada, o sin foto.
+
+#### Scenario: Foto sugerida en la revisión
+- **WHEN** la revisión tiene "Pechuga de pollo asada" y "Lomo adobado"
+- **THEN** la primera muestra la foto "Pollo" y la segunda, el icono sin foto
+
+#### Scenario: La foto sigue al nombre
+- **WHEN** el usuario cambia "Lomo adobado" por "Queso curado"
+- **THEN** la fila muestra la foto "Queso"
+
+#### Scenario: Foto guardada
+- **WHEN** el usuario añade los productos
+- **THEN** "Pechuga de pollo asada" se guarda con la foto predeterminada "pollo" y "Lomo adobado", sin foto
 
 ### Requirement: Añadir los productos
 "Añadir N productos" SHALL validar las filas marcadas y, si alguna no es válida (por ejemplo, sin fecha de caducidad), MUST marcarla con su mensaje, enfocarla y no guardar nada. Si todas valen, MUST guardarlas a la vez con la tienda y la fecha de compra, aprender sus plazos, mostrar "N productos añadidos" y volver al Listado. Un fallo al guardar MUST mostrar un mensaje sin perder la revisión.
