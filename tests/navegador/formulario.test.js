@@ -13,6 +13,7 @@ const borradores = await import('../../src/js/borradores.js').catch(() => ({}));
 const fotos = await import('../../src/js/fotos.js').catch(() => ({}));
 const dialogo = await import('../../src/js/dialogo.js').catch(() => ({}));
 const productos = await import('../../src/js/productos.js').catch(() => ({}));
+const claude = await import('../../src/js/claude.js').catch(() => ({}));
 
 const BD_PRUEBAS = 'caducidades-pruebas';
 const CAMPOS = ['nombre', 'fechaCompra', 'tienda', 'fechaCaducidad', 'categoria', 'cantidad', 'notas'];
@@ -959,6 +960,240 @@ prueba('sin poder leer los plazos, vale la tabla fija', async () => {
   const raiz = await montar({ hoy: HOY_PLAZOS, almacen: { listarPlazos: async () => { throw new Error('fallo'); } } });
   escribir(raiz, 'nombre', 'Pollo');
   igual(caducidad(raiz), '2026-12-05');
+});
+
+// ---------- Sugerir con Claude (sugerir-con-claude) ----------
+
+const HOY_SUGERENCIA = () => new Date(2026, 11, 4, 12);
+const SUGERENCIA = Object.freeze({ esAlimento: true, sitio: 'Nevera', dias: { Nevera: 7, Congelador: 60, Despensa: null, Otros: null } });
+let peticionesClaude;
+let responderClaude;
+let conClave;
+let red;
+
+function montarConClaude(opciones = {}) {
+  peticionesClaude = peticionesClaude ?? [];
+  return montar({
+    hoy: HOY_SUGERENCIA,
+    claveClaude: { leer: () => (conClave ? 'sk-ant-falsa' : null) },
+    clienteClaude: { pedirJson: (datos) => { peticionesClaude.push(datos); return responderClaude(datos); } },
+    red,
+    ...opciones,
+  });
+}
+function prepararClaude() {
+  peticionesClaude = [];
+  responderClaude = async () => structuredClone(SUGERENCIA);
+  conClave = true;
+  let enLinea = true;
+  red = { enLinea: () => enLinea, objetivo: new EventTarget(), poner(v) { enLinea = v; this.objetivo.dispatchEvent(new Event(v ? 'online' : 'offline')); } };
+}
+const sugerir = (raiz) => [...raiz.querySelectorAll('button')].find((b) => /^(Sugerir con Claude|Preguntando…)$/.test(b.textContent.trim())) ?? null;
+const visibleSugerir = (raiz) => Boolean(sugerir(raiz) && !sugerir(raiz).hidden);
+const mensajeSugerencia = (raiz) => raiz.querySelector('.sugerencia__mensaje')?.textContent ?? '';
+
+prueba('Producto desconocido', async () => {
+  prepararClaude();
+  const raiz = await montarConClaude();
+  igual(visibleSugerir(raiz), false, 'sin nombre no se ve');
+  escribir(raiz, 'nombre', 'Hummus');
+  igual(visibleSugerir(raiz), true);
+  igual(sugerir(raiz).type, 'button');
+  verdadero(sugerir(raiz).closest('.campo__cabecera'), 'en la línea de la etiqueta');
+  igual(peticionesClaude.length, 0, 'no pregunta solo');
+});
+
+prueba('Producto conocido', async () => {
+  prepararClaude();
+  await storage.guardarPlazo({ nombre: 'Tofu', sitio: 'Nevera', dias: 5, origen: 'tu' });
+  const raiz = await montarConClaude();
+  escribir(raiz, 'nombre', 'Pollo');
+  igual(visibleSugerir(raiz), false);
+  escribir(raiz, 'nombre', 'Tofu casero');
+  igual(visibleSugerir(raiz), false, 'aprendido');
+});
+
+prueba('Sin clave, sin conexión o con fecha puesta', async () => {
+  prepararClaude();
+  conClave = false;
+  let raiz = await montarConClaude();
+  escribir(raiz, 'nombre', 'Hummus');
+  igual(visibleSugerir(raiz), false, 'sin clave');
+  conClave = true;
+  raiz = await montarConClaude();
+  escribir(raiz, 'nombre', 'Hummus');
+  red.poner(false);
+  igual(visibleSugerir(raiz), false, 'sin conexión');
+  red.poner(true);
+  igual(visibleSugerir(raiz), true, 'vuelve con la conexión');
+  plazo(raiz, '+1 semana').click();
+  igual(visibleSugerir(raiz), false, 'con fecha del usuario');
+});
+
+prueba('Edición', async () => {
+  prepararClaude();
+  const p = await storage.crearProducto({ ...COMPLETO, nombre: 'Hummus' });
+  const raiz = await montarConClaude({ id: p.id });
+  igual(visibleSugerir(raiz), false);
+});
+
+prueba('Solo el nombre', async () => {
+  prepararClaude();
+  const raiz = await montarConClaude();
+  escribir(raiz, 'nombre', 'Hummus');
+  escribir(raiz, 'notas', 'secreto');
+  sugerir(raiz).click();
+  await esperarA(() => peticionesClaude.length === 1);
+  const enviado = JSON.stringify(peticionesClaude[0].contenido);
+  verdadero(enviado.includes('Hummus') && !enviado.includes('secreto') && !enviado.includes('2026'), enviado);
+  igual(peticionesClaude[0].maxTokens, 300);
+});
+
+prueba('Doble pulsación de la sugerencia', async () => {
+  prepararClaude();
+  let soltar;
+  responderClaude = () => new Promise((r) => { soltar = () => r(structuredClone(SUGERENCIA)); });
+  const raiz = await montarConClaude();
+  escribir(raiz, 'nombre', 'Hummus');
+  const boton = sugerir(raiz);
+  boton.click();
+  igual(boton.textContent.trim(), 'Preguntando…');
+  igual(boton.disabled, true);
+  boton.click();
+  igual(peticionesClaude.length, 1);
+  soltar();
+  await esperarA(() => caducidad(raiz) !== '');
+});
+
+prueba('Sugerencia aplicada', async () => {
+  prepararClaude();
+  const raiz = await montarConClaude();
+  escribir(raiz, 'nombre', 'Hummus');
+  tocarSitio(raiz, 'Nevera'); // el usuario elige Nevera: el sitio se respeta igual
+  sugerir(raiz).click();
+  await esperarA(() => caducidad(raiz) !== '');
+  igual(valor(raiz, 'categoria'), 'Nevera');
+  igual(caducidad(raiz), '2026-12-11');
+  igual(ayudaFecha(raiz).textContent, 'Estimada · En 7 días');
+  igual(visibleSugerir(raiz), false);
+  tocarSitio(raiz, 'Congelador');
+  igual(caducidad(raiz), '2027-02-02');
+});
+
+prueba('la sugerencia pone el sitio si no lo eligió el usuario', async () => {
+  prepararClaude();
+  responderClaude = async () => ({ ...structuredClone(SUGERENCIA), sitio: 'Congelador' });
+  const raiz = await montarConClaude();
+  escribir(raiz, 'nombre', 'Hummus');
+  sugerir(raiz).click();
+  await esperarA(() => caducidad(raiz) !== '');
+  igual(valor(raiz, 'categoria'), 'Congelador');
+  igual(caducidad(raiz), '2027-02-02');
+});
+
+prueba('Sitio elegido antes', async () => {
+  prepararClaude();
+  const raiz = await montarConClaude();
+  escribir(raiz, 'nombre', 'Hummus');
+  tocarSitio(raiz, 'Despensa');
+  sugerir(raiz).click();
+  await esperarA(() => peticionesClaude.length === 1);
+  await new Promise((r) => setTimeout(r, 20));
+  igual(valor(raiz, 'categoria'), 'Despensa');
+  igual(caducidad(raiz), '');
+  tocarSitio(raiz, 'Nevera');
+  igual(caducidad(raiz), '2026-12-11');
+});
+
+prueba('No es un alimento', async () => {
+  prepararClaude();
+  responderClaude = async () => ({ esAlimento: false, sitio: null, dias: { Nevera: null, Congelador: null, Despensa: null, Otros: null } });
+  const raiz = await montarConClaude();
+  escribir(raiz, 'nombre', 'Hummus');
+  sugerir(raiz).click();
+  await esperarA(() => mensajeSugerencia(raiz) === 'Claude no sabe cuánto dura este producto.');
+  igual(caducidad(raiz), '');
+  igual(valor(raiz, 'categoria'), 'Nevera');
+  igual(visibleSugerir(raiz), true, 'se puede volver a intentar');
+});
+
+prueba('Error al pedir la sugerencia', async () => {
+  prepararClaude();
+  responderClaude = async () => { throw new claude.ErrorClaude('saldo'); };
+  const raiz = await montarConClaude();
+  escribir(raiz, 'nombre', 'Hummus');
+  sugerir(raiz).click();
+  await esperarA(() => mensajeSugerencia(raiz) === 'Se ha acabado el saldo o el límite de gasto de la clave.');
+  igual(control(raiz, 'nombre').value, 'Hummus');
+  igual(caducidad(raiz), '');
+  igual(sugerir(raiz).disabled, false);
+  escribir(raiz, 'nombre', 'Hummus casero');
+  igual(mensajeSugerencia(raiz), '', 'el mensaje desaparece al cambiar el nombre');
+});
+
+prueba('Sugerencia y borrador', async () => {
+  prepararClaude();
+  let raiz = await montarConClaude();
+  escribir(raiz, 'nombre', 'Hummus');
+  sugerir(raiz).click();
+  await esperarA(() => caducidad(raiz) !== '');
+  raiz.querySelector('a.miniatura-foto').click();
+  raiz = await montarConClaude();
+  igual(ayudaFecha(raiz).textContent, 'Estimada · En 7 días');
+  tocarSitio(raiz, 'Congelador');
+  igual(caducidad(raiz), '2027-02-02');
+});
+
+prueba('Sugerencia de Claude sin tocar', async () => {
+  prepararClaude();
+  let raiz = await montarConClaude();
+  escribir(raiz, 'nombre', 'Hummus');
+  sugerir(raiz).click();
+  await esperarA(() => caducidad(raiz) !== '');
+  await guardarYEsperar(raiz);
+  igualProfundo(await plazosGuardados(), ['Hummus|Nevera|7|claude']);
+  raiz = await montarConClaude();
+  escribir(raiz, 'nombre', 'Hummus');
+  igual(caducidad(raiz), '2026-12-11');
+  igual(visibleSugerir(raiz), false);
+});
+
+prueba('la sugerencia corregida se aprende como del usuario', async () => {
+  prepararClaude();
+  const raiz = await montarConClaude();
+  escribir(raiz, 'nombre', 'Hummus');
+  sugerir(raiz).click();
+  await esperarA(() => caducidad(raiz) !== '');
+  plazo(raiz, '+3 días').click();
+  await guardarYEsperar(raiz);
+  igualProfundo(await plazosGuardados(), ['Hummus|Nevera|3|tu']);
+});
+
+prueba('Alta con la sugerencia sin scroll', async () => {
+  prepararClaude();
+  const ancho = zonaMovilFormulario.style.width;
+  try {
+    for (const px of ['390px', '360px']) {
+      const raiz = await montarEnMovil({
+        hoy: HOY_SUGERENCIA, claveClaude: { leer: () => 'sk-ant-falsa' },
+        clienteClaude: { pedirJson: async () => structuredClone(SUGERENCIA) }, red,
+      });
+      zonaMovilFormulario.style.width = px;
+      escribir(raiz, 'nombre', 'Hummus');
+      const boton = sugerir(raiz);
+      verdadero(boton && !boton.hidden, 'se ve');
+      const alto = raiz.querySelector('form').getBoundingClientRect().height;
+      verdadero(alto <= ALTO_DISPONIBLE, `${px}: el formulario mide ${Math.round(alto)} px`);
+      const etiqueta = raiz.querySelector('label[for="campo-fechaCaducidad"]').getBoundingClientRect();
+      const b = boton.getBoundingClientRect();
+      verdadero(Math.abs((b.top + b.bottom) / 2 - (etiqueta.top + etiqueta.bottom) / 2) <= 4, `${px}: en la línea de la etiqueta`);
+      verdadero(b.height >= 44 && b.left >= etiqueta.right, `${px}: tamaño táctil y a la derecha`);
+      verdadero(etiqueta.height < 30, `${px}: la etiqueta en una línea`);
+    }
+  } finally {
+    zonaMovilFormulario.style.width = ancho;
+    zonaMovilFormulario.replaceChildren();
+  }
 });
 
 // ---------- Botones de cantidad ----------

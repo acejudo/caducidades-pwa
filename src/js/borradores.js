@@ -1,5 +1,5 @@
 // Borradores en memoria de los formularios de producto, compartidos con Elegir foto.
-// Clave: 'nuevo' o 'editar:<id>'. Forma: { valores?, foto?, fotoElegida?, sitioElegido?, fechaElegida?, imagen? } (design.md §3; fotoElegida, rediseno-alta-y-foto §2).
+// Clave: 'nuevo' o 'editar:<id>'. Forma: { valores?, foto?, fotoElegida?, sitioElegido?, fechaElegida?, sugeridos?, imagen? } (design.md §3; fotoElegida, rediseno-alta-y-foto §2).
 // Solo viven mientras la app está abierta.
 
 const borradores = new Map();

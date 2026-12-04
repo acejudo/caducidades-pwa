@@ -17,7 +17,13 @@ import { el, icono } from './utils.js';
 import { leerBorrador, guardarBorrador, descartarBorrador } from './borradores.js';
 import { fotoDeProducto, sugerirFoto } from './fotos.js';
 import { plazoDeProducto, proponerFecha } from './plazos.js';
-import { validarPlazo, diasEntre } from './aprendidos.js';
+import { validarPlazo, diasEntre, buscarAprendido } from './aprendidos.js';
+import { clavePorDefecto } from './clave-claude.js';
+import { crearClienteClaude, ErrorClaude, MENSAJES_CLAUDE } from './claude.js';
+import {
+  INSTRUCCIONES as INSTRUCCIONES_SUGERENCIA, ESQUEMA as ESQUEMA_SUGERENCIA, MAX_TOKENS as MAX_TOKENS_SUGERENCIA,
+  validarSugerencia, aPlazos,
+} from './sugerencia.js';
 import { tiendaPorDefecto } from './ultima-tienda.js';
 import { pintarFoto } from './fotos-reales.js';
 import { mostrarAviso, conIndicadorDeCarga } from './feedback.js';
@@ -215,6 +221,9 @@ function construirFormulario(valores, { edicion, hrefFoto, foto, imagen, obtener
   const quitarCaducidad = el('button', { type: 'button', class: 'campo__quitar', 'aria-label': 'Quitar fecha de caducidad' },
     icono(ICONOS.cerrar));
   const ayudaCaducidad = el('span', { class: 'campo__ayuda', id: DESCRIPCION_BASE.fechaCaducidad });
+  // claude-suggestion: en la línea de la etiqueta, oculto hasta que se pueda usar.
+  const sugerir = el('button', { type: 'button', class: 'sugerir', hidden: true, text: 'Sugerir con Claude' });
+  const mensajeSugerencia = el('p', { class: 'sugerencia__mensaje', role: 'status' });
   const plazos = PLAZOS.map((plazo) => el('button', {
     type: 'button', class: 'plazo', 'aria-pressed': 'false', text: plazo.texto,
   }));
@@ -255,8 +264,8 @@ function construirFormulario(valores, { edicion, hrefFoto, foto, imagen, obtener
     el('div', { class: 'formulario__compra' },
       campo('fechaCompra', 'Fecha de compra', el('div', { class: 'campo__fila' }, fechaCompra, quitarFecha), { opcional: true }),
       campo('tienda', 'Tienda', tienda)),
-    campo('fechaCaducidad', 'Fecha de caducidad', [el('div', { class: 'campo__fila' }, fechaCaducidad, quitarCaducidad), el('div', { class: 'plazos' }, plazos)],
-      { obligatorio: true, ayuda: ayudaCaducidad }),
+    campo('fechaCaducidad', 'Fecha de caducidad', [el('div', { class: 'campo__fila' }, fechaCaducidad, quitarCaducidad), el('div', { class: 'plazos' }, plazos), mensajeSugerencia],
+      { obligatorio: true, ayuda: el('span', { class: 'campo__cabecera-fin' }, ayudaCaducidad, sugerir) }),
     ubicacion,
     campo('cantidad', 'Cantidad', el('div', { class: 'cantidad' },
       el('div', { class: 'cantidad__grupo' }, restar, cantidad, sumar), unidad)),
@@ -278,6 +287,8 @@ function construirFormulario(valores, { edicion, hrefFoto, foto, imagen, obtener
     botones: { restar, sumar, quitarFecha, quitarCaducidad, guardar },
     plazos,
     ayudaCaducidad,
+    sugerir,
+    mensajeSugerencia,
     notasPlegadas: { boton: botonNotas, zona: zonaNotas },
     aviso,
     miniatura,
@@ -365,6 +376,10 @@ export function crearPantallaFormulario({
   hoy = () => new Date(),
   // Última tienda guardada en este dispositivo (product-form, "Última tienda").
   ultimaTienda = tiendaPorDefecto,
+  // Sugerir con Claude (claude-suggestion): clave, cliente y estado de la red.
+  claveClaude = clavePorDefecto,
+  clienteClaude = crearClienteClaude({ clave: () => claveClaude.leer() }),
+  red = { enLinea: () => navigator.onLine, objetivo: window },
 } = {}) {
   // Las pruebas sustituyen solo las operaciones que les interesan.
   const almacen = {
@@ -388,6 +403,10 @@ export function crearPantallaFormulario({
   let fechaElegida = false;
   // Plazos aprendidos, para proponer en el alta.
   let aprendidos = [];
+  // Plazos que sugirió Claude en este alta: se proponen como los aprendidos, pero solo se
+  // guardan al guardar el producto (design.md §2).
+  let sugeridos = [];
+  const conocidos = () => [...aprendidos, ...sugeridos];
   let estadoInicial = '';
 
   function pintarEstado(titulo, accion) {
@@ -434,6 +453,7 @@ export function crearPantallaFormulario({
     // Unos valores de borrador sin la marca se tratan como del usuario: no se pierden.
     sitioElegido = edicion || (borrador?.sitioElegido ?? Boolean(borrador?.valores?.categoria));
     fechaElegida = edicion || (borrador?.fechaElegida ?? Boolean(borrador?.valores?.fechaCaducidad));
+    sugeridos = borrador?.sugeridos ?? [];
     const partes = construirFormulario(valores, {
       edicion, hrefFoto, foto: fotoActual, imagen: imagenActual, obtenerFoto: almacen.obtenerFoto,
     });
@@ -456,6 +476,7 @@ export function crearPantallaFormulario({
       fotoElegida,
       sitioElegido,
       fechaElegida,
+      sugeridos,
       ...(imagenActual && { imagen: imagenActual }),
     }));
     elemento.replaceChildren(partes.form);
@@ -493,7 +514,7 @@ export function crearPantallaFormulario({
     const proponerCaducidad = () => {
       if (fechaElegida) return;
       const desde = fechaCompra.value || fechaLocal(hoy());
-      fechaCaducidad.value = proponerFecha(nombre.value, controles.categoria.value, desde, aprendidos) ?? '';
+      fechaCaducidad.value = proponerFecha(nombre.value, controles.categoria.value, desde, conocidos()) ?? '';
       if (fechaCaducidad.value) limpiarError(form, controles, 'fechaCaducidad');
       actualizarPlazos();
     };
@@ -513,7 +534,7 @@ export function crearPantallaFormulario({
     if (edicion) return;
 
     nombre.addEventListener('input', () => {
-      if (!sitioElegido) controles.categoria.value = plazoDeProducto(nombre.value, aprendidos)?.sitio ?? VALORES_ALTA.categoria;
+      if (!sitioElegido) controles.categoria.value = plazoDeProducto(nombre.value, conocidos())?.sitio ?? VALORES_ALTA.categoria;
       proponerCaducidad();
     });
     const tocarSitio = () => {
@@ -527,6 +548,61 @@ export function crearPantallaFormulario({
     }
     fechaCompra.addEventListener('input', proponerCaducidad);
     fechaCompra.addEventListener('change', proponerCaducidad);
+    activarSugerirClaude(partes, proponerCaducidad);
+  }
+
+  // "Sugerir con Claude" (claude-suggestion). Solo pide al pulsar y solo envía el nombre.
+  function activarSugerirClaude({ controles, sugerir, mensajeSugerencia }, proponerCaducidad) {
+    const { nombre, fechaCaducidad } = controles;
+    let preguntando = false;
+    const actualizar = () => {
+      sugerir.hidden = !nombre.value.trim() || Boolean(plazoDeProducto(nombre.value, conocidos()))
+        || fechaElegida || !claveClaude.leer() || !red.enLinea();
+    };
+    nombre.addEventListener('input', () => {
+      mensajeSugerencia.textContent = '';
+      actualizar();
+    });
+    fechaCaducidad.addEventListener('input', actualizar);
+    fechaCaducidad.addEventListener('change', actualizar);
+    controles.categoria.forEach?.((radio) => radio.addEventListener('click', actualizar));
+    // La red solo se escucha mientras el formulario está en la página.
+    const escucha = new AbortController();
+    const alCambiarRed = () => (sugerir.isConnected ? actualizar() : escucha.abort());
+    red.objetivo.addEventListener('online', alCambiarRed, { signal: escucha.signal });
+    red.objetivo.addEventListener('offline', alCambiarRed, { signal: escucha.signal });
+
+    sugerir.addEventListener('click', async () => {
+      if (preguntando) return;
+      preguntando = true;
+      sugerir.disabled = true;
+      sugerir.textContent = 'Preguntando…';
+      mensajeSugerencia.textContent = '';
+      const nombreEnviado = nombre.value.trim();
+      try {
+        const respuesta = await clienteClaude.pedirJson({
+          sistema: INSTRUCCIONES_SUGERENCIA,
+          contenido: [{ tipo: 'texto', texto: nombreEnviado }],
+          esquema: ESQUEMA_SUGERENCIA,
+          maxTokens: MAX_TOKENS_SUGERENCIA,
+        });
+        const sugerencia = validarSugerencia(respuesta);
+        if (!sugerencia) {
+          mensajeSugerencia.textContent = 'Claude no sabe cuánto dura este producto.';
+        } else {
+          sugeridos = aPlazos(nombreEnviado, sugerencia);
+          if (!sitioElegido) controles.categoria.value = sugerencia.sitio;
+          proponerCaducidad();
+        }
+      } catch (error) {
+        mensajeSugerencia.textContent = (error instanceof ErrorClaude && MENSAJES_CLAUDE[error.motivo]) || MENSAJES_CLAUDE.otro;
+      }
+      preguntando = false;
+      sugerir.disabled = false;
+      sugerir.textContent = 'Sugerir con Claude';
+      actualizar();
+    });
+    actualizar();
   }
 
   function aplicarValores(controles, valores = {}) {
@@ -600,10 +676,12 @@ export function crearPantallaFormulario({
 
   // Aprende el plazo de un alta con la fecha puesta por el usuario (learned-shelf-life,
   // "Aprender al guardar un alta"). El producto ya está guardado: un fallo no se muestra.
+  // Una fecha estimada sin tocar solo se aprende si viene de una sugerencia de Claude.
   async function aprender({ nombre, fechaCompra, fechaCaducidad, categoria }) {
-    if (!fechaElegida) return;
     const dias = diasEntre(fechaCompra || fechaLocal(hoy()), fechaCaducidad);
-    const plazo = { nombre, sitio: categoria, dias, origen: 'tu' };
+    const deClaude = !fechaElegida && buscarAprendido(nombre, sugeridos)?.dias[categoria] === dias;
+    if (!fechaElegida && !deClaude) return;
+    const plazo = { nombre, sitio: categoria, dias, origen: fechaElegida ? 'tu' : 'claude' };
     if (Object.keys(validarPlazo(plazo)).length > 0) return;
     try {
       await almacen.guardarPlazo(plazo);

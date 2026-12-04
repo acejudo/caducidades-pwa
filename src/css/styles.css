@@ -818,6 +818,42 @@ textarea.campo__control {
   gap: var(--espacio-2);
 }
 
+.campo__cabecera-fin {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+}
+
+/* "Sugerir con Claude": alto táctil sin hacer más alta la línea de la etiqueta. */
+.sugerir {
+  min-height: var(--tactil-min);
+  margin: -10px 0;
+  padding: 0 var(--espacio-1);
+  color: var(--color-primario);
+  font-size: var(--texto-secundario);
+  font-weight: var(--peso-semi);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sugerir[hidden] {
+  display: none;
+}
+
+.sugerir:disabled {
+  color: var(--color-texto-secundario);
+  cursor: wait;
+}
+
+.sugerencia__mensaje {
+  font-size: var(--texto-secundario);
+  color: var(--color-texto-secundario);
+}
+
+.sugerencia__mensaje:empty {
+  display: none;
+}
+
 .campo__ayuda {
   font-size: var(--texto-secundario);
   font-weight: var(--peso-semi);
