@@ -10,6 +10,7 @@
 //   sesión" y "Cierre de sesión en todas las ventanas").
 
 import { GOOGLE_CLIENT_ID, EMAILS_AUTORIZADOS_SHA256, DRIVE_SCOPE } from './config.js';
+import { clavePorDefecto } from './clave-claude.js';
 
 const CLAVE_SESION = 'caducidades.sesion';
 const CLAVE_TOKEN = 'caducidades.token';
@@ -53,6 +54,8 @@ let entorno = {};
 
 const local = () => entorno.local ?? window.localStorage;
 const sesionNavegador = () => entorno.sesion ?? window.sessionStorage;
+// La clave de Claude se va con la sesión (user-auth, "Clave de Claude al terminar la sesión").
+const borrarClaveClaude = () => (entorno.borrarClaveClaude ? entorno.borrarClaveClaude() : clavePorDefecto.borrar());
 const enLinea = () => (entorno.enLinea ? entorno.enLinea() : navigator.onLine);
 
 // En memoria por si el almacenamiento está bloqueado.
@@ -105,6 +108,7 @@ function olvidarYRevocarToken() {
 }
 
 function olvidar() {
+  borrarClaveClaude();
   sesionEnMemoria = null;
   tokenEnMemoria = null;
   borrar(local, CLAVE_SESION);
@@ -302,6 +306,7 @@ export function vigilarOtrasVentanas({ alCambiarSesion = () => {} } = {}) {
     const token = leer(sesionNavegador, CLAVE_TOKEN) ?? tokenEnMemoria;
     if (sesion && token?.email === sesion.email) return;
     olvidarYRevocarToken();
+    if (!sesion) borrarClaveClaude();
     alCambiarSesion(sesion);
   };
   window.addEventListener('storage', alCambiar);

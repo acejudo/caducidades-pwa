@@ -86,3 +86,10 @@ export const PLAZOS_MAX = 500;
 export const PLAZO_DIAS_MAX = 1095;
 export const PLAZOS_MAX_BYTES = 512 * 1024;
 export const DRIVE_PLAZOS = 'plazos.json';
+
+// API de Claude (claude-client). La única dirección a la que se envía la clave.
+export const CLAUDE_URL = 'https://api.anthropic.com/v1/messages';
+export const CLAUDE_VERSION = '2026-10-21';
+export const CLAUDE_MODELO = 'claude-haiku-5-5';
+export const CLAUDE_TIEMPO_MS = 60_000;
+export const CLAUDE_RESPUESTA_MAX_BYTES = 256 * 1024;

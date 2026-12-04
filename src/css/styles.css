@@ -1713,19 +1713,63 @@ button.detalle__foto:focus-visible {
   color: var(--color-texto-secundario);
 }
 
-/* Fila de Ajustes que abre otra pantalla. */
+/* Filas de Ajustes que abren otra pantalla, juntas en una tarjeta. */
+.ajustes-filas {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-suave);
+}
+
 .ajustes-fila {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--espacio-2);
   min-height: var(--tactil-min);
   padding: 0 var(--espacio-4);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-md);
-  box-shadow: var(--sombra-suave);
   color: var(--color-texto);
   font-weight: var(--peso-semi);
   text-decoration: none;
+}
+
+.ajustes-fila + .ajustes-fila {
+  border-top: 1px solid var(--color-borde);
+}
+
+.ajustes-fila__valor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  color: var(--color-texto-secundario);
+  font-weight: var(--peso-normal);
+}
+
+/* ---------- Clave de Claude ---------- */
+
+.clave,
+.clave__form,
+.clave__acciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.clave__estado {
+  font-weight: var(--peso-semi);
+}
+
+.clave__ayuda {
+  font-size: var(--texto-secundario);
+  color: var(--color-texto-secundario);
+}
+
+/* Tarjetas de Ajustes algo más juntas, para que quepa todo sin scroll (ui-theme). */
+.ajustes .cuenta,
+.ajustes .ajustes-avisos,
+.ajustes .ajustes-sync {
+  padding: var(--espacio-3);
 }
 
 /* ---------- Plazos aprendidos ---------- */

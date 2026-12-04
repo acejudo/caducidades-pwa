@@ -18,7 +18,7 @@ const ESPERADAS = {
   'script-src': ["'self'", 'https://accounts.google.com/gsi/client'],
   'style-src': ["'self'", 'https://accounts.google.com/gsi/style'],
   'img-src': ["'self'", 'blob:'],
-  'connect-src': ["'self'", 'https://www.googleapis.com', 'https://oauth2.googleapis.com', 'https://accounts.google.com/gsi/'],
+  'connect-src': ["'self'", 'https://www.googleapis.com', 'https://oauth2.googleapis.com', 'https://accounts.google.com/gsi/', 'https://api.anthropic.com/v1/messages'],
   'frame-src': ['https://accounts.google.com/gsi/'],
   'object-src': ["'none'"],
   'base-uri': ["'self'"],

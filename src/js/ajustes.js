@@ -6,6 +6,7 @@
 import { el, icono } from './utils.js';
 import { ICONOS } from './iconos.js';
 import { listarPlazos as listarPlazosGuardados } from './storage.js';
+import { clavePorDefecto } from './clave-claude.js';
 import { crearSeccionSincronizacion } from './estado-sincronizacion.js';
 import { crearSeccionAvisos, avisosPorDefecto } from './avisos.js';
 
@@ -14,6 +15,7 @@ export function crearPantallaAjustes({
   sincronizador,
   preferenciaAvisos = avisosPorDefecto,
   listarPlazos = listarPlazosGuardados,
+  clave = clavePorDefecto,
   alCerrarSesion = () => {},
 } = {}) {
   const textoPlazos = el('span', { text: 'Plazos aprendidos' });
@@ -24,7 +26,12 @@ export function crearPantallaAjustes({
   const elemento = el('section', { class: 'ajustes' },
     crearSeccionSincronizacion({ sincronizador }).elemento,
     crearSeccionAvisos({ preferencia: preferenciaAvisos }).elemento,
-    el('a', { href: '#/ajustes/plazos', class: 'ajustes-fila' }, textoPlazos, icono(ICONOS.siguiente)),
+    el('nav', { class: 'ajustes-filas', 'aria-label': 'Más ajustes' },
+      el('a', { href: '#/ajustes/plazos', class: 'ajustes-fila' }, textoPlazos, icono(ICONOS.siguiente)),
+      el('a', { href: '#/ajustes/clave', class: 'ajustes-fila' },
+        el('span', { text: 'Clave de Claude' }),
+        el('span', { class: 'ajustes-fila__valor' },
+          el('span', { text: clave.leer() ? 'Guardada' : 'Sin clave' }), icono(ICONOS.siguiente)))),
     el('section', { class: 'cuenta' },
       el('h2', { class: 'cuenta__titulo', text: 'Cuenta' }),
       el('p', { class: 'cuenta__nombre', text: sesion?.nombre ?? '' }),

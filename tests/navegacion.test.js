@@ -39,3 +39,7 @@ describe('app-navigation: sin barra inferior', () => {
 test('Ruta de Plazos aprendidos', () => {
   assert.match(opcionesDe('/ajustes/plazos'), /titulo: 'Plazos aprendidos', padre: '\/ajustes'/);
 });
+
+test('Abrir y volver de la clave', () => {
+  assert.match(opcionesDe('/ajustes/clave'), /titulo: 'Clave de Claude', padre: '\/ajustes'/);
+});

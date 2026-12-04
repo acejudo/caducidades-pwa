@@ -42,13 +42,14 @@ async function cargarEstilos() {
 
 let cierres;
 
-async function montar({ plazos = [] } = {}) {
+async function montar({ plazos = [], clave = null } = {}) {
   await cargarEstilos();
   const { elemento, cargado } = ajustes.crearPantallaAjustes({
     sesion: { nombre: 'Prueba', email: 'prueba@example.com' },
     sincronizador: crearSincronizadorFalso(),
     preferenciaAvisos: crearPreferenciaFalsa(),
     listarPlazos: async () => plazos,
+    clave: { leer: () => clave },
     alCerrarSesion: () => { cierres += 1; },
   });
   const contenido = document.createElement('main');
@@ -110,4 +111,14 @@ prueba('Fila de plazos', async () => {
   const fila = elemento.querySelector('a[href="#/ajustes/plazos"]');
   verdadero(fila && texto(fila).includes('Plazos aprendidos (3)'), fila?.textContent);
   verdadero(fila.getBoundingClientRect().height >= 44, 'tamaño táctil');
+});
+
+prueba('Fila de la clave', async () => {
+  let { elemento } = await montar();
+  let fila = elemento.querySelector('a[href="#/ajustes/clave"]');
+  verdadero(fila && texto(fila).includes('Clave de Claude') && texto(fila).includes('Sin clave'), fila?.textContent);
+  verdadero(fila.getBoundingClientRect().height >= 44, 'tamaño táctil');
+  ({ elemento } = await montar({ clave: 'sk-ant-x' }));
+  fila = elemento.querySelector('a[href="#/ajustes/clave"]');
+  verdadero(texto(fila).includes('Guardada') && !texto(fila).includes('sk-ant'), fila.textContent);
 });

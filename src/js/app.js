@@ -62,6 +62,7 @@ async function arrancar(router, ui, auth) {
   // Ajustes se abre desde el icono de la cabecera de Listado y vuelve a él con la flecha.
   registrar('/ajustes', { titulo: 'Ajustes', padre: '/listado', render: pantallas.ajustes });
   registrar('/ajustes/plazos', { titulo: 'Plazos aprendidos', padre: '/ajustes', render: pantallas.plazos });
+  registrar('/ajustes/clave', { titulo: 'Clave de Claude', padre: '/ajustes', render: pantallas.clave });
 
   await revalidarSesion();
 

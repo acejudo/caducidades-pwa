@@ -51,6 +51,8 @@ let google;
 let enLinea;
 let perfil;
 let dejarDeVigilar = null;
+// Veces que auth.js ha pedido borrar la clave de Claude.
+let clavesBorradas;
 
 const ponerSesion = (email) => local.setItem(CLAVE_SESION, JSON.stringify({ email, nombre: email }));
 const ponerToken = (datos) => sesion.setItem(CLAVE_TOKEN, JSON.stringify({
@@ -73,8 +75,10 @@ antesDeCada(() => {
   google = googleFalso();
   enLinea = true;
   perfil = async () => ({ email: 'a@example.com', email_verified: true });
+  clavesBorradas = 0;
   auth.usarEntornoAuth?.({
     local, sesion, google, enLinea: () => enLinea, perfil: (token) => perfil(token),
+    borrarClaveClaude: () => { clavesBorradas += 1; },
   });
 });
 
@@ -217,4 +221,32 @@ prueba('Renovación con la cuenta de la sesión', async () => {
   igual(tokenGuardado().email, 'a@example.com', 'el token guarda la cuenta');
   igual(auth.tokenVigente(), 'tok-nuevo');
   igualProfundo(google.revocados, []);
+});
+
+// ---------- Clave de Claude al terminar la sesión (cliente-claude) ----------
+
+prueba('Clave al cerrar sesión', async () => {
+  ponerSesion('a@example.com');
+  auth.cerrarSesion();
+  igual(clavesBorradas, 1);
+  enLinea = false;
+  ponerSesion('a@example.com');
+  auth.cerrarSesion();
+  igual(clavesBorradas, 2, 'también sin conexión');
+});
+
+prueba('Clave en otra ventana', async () => {
+  ponerSesion('a@example.com');
+  dejarDeVigilar = auth.vigilarOtrasVentanas({ alCambiarSesion: () => {} });
+  otraVentanaCambia({ email: 'a@example.com', nombre: 'A' });
+  igual(clavesBorradas, 0, 'misma sesión: se conserva');
+  otraVentanaCambia(null);
+  igual(clavesBorradas, 1);
+});
+
+prueba('Sesión que deja de estar autorizada', async () => {
+  ponerSesion('nadie-autorizado@example.invalid');
+  await auth.revalidarSesion();
+  igual(auth.sesionActual(), null);
+  igual(clavesBorradas, 1);
 });
