@@ -47,3 +47,11 @@ test('Abrir y volver de la clave', () => {
 test('Abrir y volver del ticket', () => {
   assert.match(opcionesDe('/ticket'), /titulo: 'Leer ticket', padre: '\/listado'/);
 });
+
+test('cada ruta usa una pantalla que existe', () => {
+  const usadas = [...new Set([...app.matchAll(/render: pantallas\.(\w+)/g)].map((m) => m[1]))];
+  const bloque = ui.slice(ui.indexOf('export const pantallas = {'));
+  const definidas = [...bloque.matchAll(/^ {2}(\w+): /gm)].map((m) => m[1]);
+  assert.ok(usadas.length > 5);
+  for (const nombre of usadas) assert.ok(definidas.includes(nombre), `ui.js no define pantallas.${nombre}`);
+});
