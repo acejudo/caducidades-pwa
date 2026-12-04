@@ -170,3 +170,14 @@ Al abrir una base de datos de la versión 1 o 2, la app SHALL añadir el almacé
 #### Scenario: Migrar desde la versión 2
 - **WHEN** se abre una base de datos de la versión 2 con productos y fotos
 - **THEN** se conservan y se pueden guardar plazos
+
+### Requirement: Alta de varios productos
+Crear varios productos a la vez SHALL validarlos todos y guardarlos en una sola operación: o se guardan todos o ninguno. Si superarían el máximo de productos, MUST rechazarse sin guardar nada. MUST avisar una sola vez de cambio local.
+
+#### Scenario: Alta de varios
+- **WHEN** se crean 3 productos válidos a la vez
+- **THEN** se guardan los 3 y hay un único aviso de cambio
+
+#### Scenario: Uno no válido
+- **WHEN** uno de los 3 no es válido, o se superaría el máximo
+- **THEN** no se guarda ninguno

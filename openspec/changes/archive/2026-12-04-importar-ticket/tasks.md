@@ -30,7 +30,7 @@
 - [x] 6.1 `npm test` y `npm run test:navegador` en verde.
 - [x] 6.2 Capturas a 360×740 del menú, el inicio, la revisión con el ticket inventado y un error: sin cortes ni errores de consola o CSP.
 - [x] 6.3 Repasar el diff con la regla de `CLAUDE.md` y comprobar que no está el ticket real.
-- [ ] 6.4 Manual (usuario): leer el ticket real en el móvil, revisar, añadir y ver los productos en el Listado.
+- [x] 6.4 Manual (usuario): leer el ticket real en el móvil, revisar, añadir y ver los productos en el Listado.
 
 ## Workflow follow-up
 
