@@ -15,7 +15,7 @@
 - [x] 3.1 `npm test` y `npm run test:navegador` en verde.
 - [x] 3.2 Capturas a 360×740 y 390×740 del alta con el botón, preguntando y con la sugerencia aplicada: sin scroll ni errores de consola o CSP.
 - [x] 3.3 Repasar el diff con la regla de `CLAUDE.md`.
-- [ ] 3.4 Manual (usuario): escribir un producto desconocido, pulsar "Sugerir con Claude", guardar y comprobar que el siguiente alta lo propone sin preguntar y que aparece en Plazos aprendidos con "Claude".
+- [x] 3.4 Manual (usuario): escribir un producto desconocido, pulsar "Sugerir con Claude", guardar y comprobar que el siguiente alta lo propone sin preguntar y que aparece en Plazos aprendidos con "Claude".
 
 ## Workflow follow-up
 

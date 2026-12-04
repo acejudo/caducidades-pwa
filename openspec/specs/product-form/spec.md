@@ -181,7 +181,7 @@ Al guardar un producto con una foto real recién elegida, la app SHALL guardar l
 - **THEN** el producto no se guarda, se muestra "No se pudo guardar el producto. Inténtalo de nuevo." y el formulario conserva lo escrito y la foto
 
 ### Requirement: Alta en una sola pantalla
-Nuevo producto y Editar producto SHALL caber enteros, sin scroll, en una pantalla de 390×740 px: todos los campos visibles (con las notas plegadas o, si tienen texto, desplegadas) y, fijo abajo, el botón "Guardar" a todo el ancho. El formulario MUST NOT incluir ningún otro botón de acción ("Cancelar", "Eliminar") ni ningún botón después de "Guardar". Todos los controles MUST conservar el tamaño táctil mínimo.
+Nuevo producto y Editar producto SHALL caber enteros, sin scroll, en una pantalla de 390×740 px: todos los campos visibles (con las notas plegadas o, si tienen texto, desplegadas) y, fijo abajo, el botón "Guardar" a todo el ancho. El formulario MUST NOT incluir ningún otro botón para guardar, cancelar o eliminar ("Cancelar", "Eliminar") ni ningún botón después de "Guardar". "Sugerir con Claude" va en la línea de la etiqueta de la fecha de caducidad. Todos los controles MUST conservar el tamaño táctil mínimo.
 
 #### Scenario: Alta sin scroll
 - **WHEN** el usuario abre Nuevo producto en una pantalla de 390×740 px, sin teclado
@@ -198,6 +198,10 @@ Nuevo producto y Editar producto SHALL caber enteros, sin scroll, en una pantall
 #### Scenario: Eliminar al final de la edición
 - **WHEN** el usuario abre Editar producto
 - **THEN** no hay ningún botón "Eliminar" en el formulario: está en la cabecera
+
+#### Scenario: Alta con la sugerencia sin scroll
+- **WHEN** se ve "Sugerir con Claude" en una pantalla de 390×740 px y de 360 px de ancho
+- **THEN** el formulario sigue sin scroll y la etiqueta y el botón caben en una línea
 
 ### Requirement: Quitar la fecha de compra
 Junto al campo Fecha de compra, en la misma fila, SHALL haber un botón con el icono ✕ y el nombre accesible "Quitar fecha de compra", con el tamaño táctil mínimo. Al pulsarlo, el campo MUST quedar vacío y el foco pasa al campo. Si el campo ya está vacío, el botón está desactivado. Guardar con la fecha vacía MUST guardar el producto sin fecha de compra.
