@@ -203,6 +203,19 @@ export async function crearProducto(datos) {
   return producto;
 }
 
+// Valida y guarda varios productos en una sola transacción: todos o ninguno. Lanza
+// ErrorValidacion, ErrorLimiteProductos o ErrorAlmacenamiento sin guardar nada. Avisa una
+// sola vez de cambio local (product-storage, "Alta de varios productos").
+export async function crearProductos(lista) {
+  const productos = lista.map((datos) => nuevoProducto(datos));
+  await enTransaccion('readwrite', async (almacen) => {
+    if ((await peticion(almacen.count())) + productos.length > PRODUCTOS_MAX) throw new ErrorLimiteProductos();
+    for (const producto of productos) await peticion(almacen.add(producto));
+  });
+  avisarCambio();
+  return productos;
+}
+
 // Aplica `cambios` al producto guardado, lo valida y lo guarda en la misma
 // transacción; devuelve el producto resultante. Lanza ErrorNoEncontrado (no existe o
 // está eliminado), ErrorValidacion o ErrorAlmacenamiento, sin cambiar nada.

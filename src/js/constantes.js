@@ -76,8 +76,8 @@ export const PLAZOS_PRODUCTO = Object.freeze({
 // Palabras, en singular y masculino, con las que un nombre no propone sitio ni fecha: el
 // alimento dura algo muy distinto (shelf-life, "Nombres que no proponen nada").
 export const SIN_PLAZO = Object.freeze([
-  'ahumado', 'caldo', 'concentrado', 'condensado', 'crema', 'croqueta', 'diente', 'fresco', 'frito', 'helado',
-  'molde', 'polvo', 'rallado', 'salsa', 'seco', 'sopa', 'tostado', 'triturado', 'con leche',
+  'ahumado', 'asado', 'caldo', 'concentrado', 'condensado', 'crema', 'croqueta', 'diente', 'fresco', 'frito', 'helado',
+  'molde', 'pizza', 'polvo', 'rallado', 'salsa', 'seco', 'sopa', 'tostado', 'triturado', 'con leche',
 ]);
 
 // Plazos aprendidos (learned-shelf-life): máximo guardado (bajas incluidas), días y tamaño

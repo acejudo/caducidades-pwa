@@ -89,6 +89,31 @@ function fila(producto, hoy, alEliminar, obtenerFoto) {
 // Crea la pantalla. Devuelve { elemento, cargado }: `elemento` se entrega al router de
 // inmediato y se rellena al leer los productos; `cargado` es la promesa de esa primera
 // lectura (la usan las pruebas). Las dependencias se pueden sustituir en las pruebas.
+// Menú de "Añadir" (product-list, "Navegación desde el listado"): "Producto" o "Desde
+// tique". Se cierra al elegir, con Escape o tocando fuera.
+function abrirMenuAnadir(evento) {
+  const origen = evento.currentTarget;
+  const opcion = (href, texto, svg) => el('a', { href, class: 'menu-anadir__opcion' }, icono(svg), el('span', { text: texto }));
+  const dialogo = el('dialog', { class: 'dialogo menu-anadir', 'aria-label': 'Añadir' },
+    el('nav', { class: 'menu-anadir__opciones' },
+      opcion('#/producto/nuevo', 'Producto', ICONOS.mas),
+      opcion('#/tique', 'Desde tique', ICONOS.camara)));
+  const cerrar = () => {
+    if (dialogo.open) dialogo.close();
+    dialogo.remove();
+  };
+  dialogo.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    cerrar();
+    if (origen.isConnected) origen.focus();
+  });
+  dialogo.addEventListener('click', (e) => {
+    if (e.target === dialogo || e.target.closest('a')) cerrar();
+  });
+  document.body.append(dialogo);
+  dialogo.showModal();
+}
+
 export function crearPantallaListado({
   listar = listarProductos,
   hoy = () => new Date(),
@@ -146,7 +171,7 @@ export function crearPantallaListado({
     avisoCaducidad.elemento,
     aviso,
     contenido,
-    el('a', { href: '#/producto/nuevo', class: 'fab', 'aria-label': 'Añadir producto' },
+    el('button', { type: 'button', class: 'fab', 'aria-haspopup': 'dialog', onClick: abrirMenuAnadir },
       icono(ICONOS.mas), el('span', { class: 'fab__texto', text: 'Añadir' })),
   );
   // Acceso a Ajustes en la cabecera, detrás del estado de sincronización (app-navigation).

@@ -104,5 +104,5 @@ test('diasEntre', () => {
 
 test('los módulos nuevos están en el shell', () => {
   const sw = readFileSync(new URL('../src/sw.js', import.meta.url), 'utf8');
-  for (const m of ['aprendidos', 'plazos-aprendidos']) assert.ok(sw.includes(`'./js/${m}.js'`), m);
+  for (const m of ['aprendidos', 'plazos-aprendidos', 'tique', 'leer-tique']) assert.ok(sw.includes(`'./js/${m}.js'`), m);
 });

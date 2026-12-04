@@ -18,6 +18,7 @@ import { avisosPorDefecto } from './avisos.js';
 import { crearPantallaAjustes } from './ajustes.js';
 import { crearPantallaPlazos } from './plazos-aprendidos.js';
 import { crearPantallaClave } from './pantalla-clave.js';
+import { crearPantallaTique } from './leer-tique.js';
 
 // ---------- Sincronización con Drive ----------
 
@@ -219,4 +220,9 @@ export const pantallas = {
   plazos: () => crearPantallaPlazos().elemento,
 
   clave: () => crearPantallaClave().elemento,
+
+  tique: () => {
+    const { elemento, antesDeVolver } = crearPantallaTique();
+    return { elemento, antesDeVolver };
+  },
 };

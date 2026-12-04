@@ -1746,6 +1746,123 @@ button.detalle__foto:focus-visible {
   font-weight: var(--peso-normal);
 }
 
+/* ---------- Menú de "Añadir" y Leer tique ---------- */
+
+.menu-anadir__opciones {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-anadir__opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-height: 56px;
+  padding: 0 var(--espacio-2);
+  color: var(--color-texto);
+  font-size: var(--texto-producto);
+  font-weight: var(--peso-semi);
+  text-decoration: none;
+}
+
+.menu-anadir__opcion + .menu-anadir__opcion {
+  border-top: 1px solid var(--color-borde);
+}
+
+.tique,
+.tique__inicio,
+.tique__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.tique__botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espacio-2);
+}
+
+.tique__botones .btn {
+  padding-inline: var(--espacio-3);
+  white-space: nowrap;
+}
+
+
+.tique__estado {
+  font-weight: var(--peso-semi);
+}
+
+.tique__ayuda,
+.tique__omitidas {
+  font-size: var(--texto-secundario);
+  color: var(--color-texto-secundario);
+}
+
+.tique__cabeza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--espacio-2);
+}
+
+.tique__lista {
+  padding: 0;
+  list-style: none;
+  /* Hueco para la barra fija de "Añadir N productos". */
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+
+.fila-tique {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+}
+
+.fila-tique--desmarcada {
+  opacity: 0.55;
+}
+
+.fila-tique__cabeza {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+.fila-tique__marca {
+  flex: none;
+  width: var(--tactil-min);
+  height: var(--tactil-min);
+  margin: 0;
+  accent-color: var(--color-primario);
+}
+
+.fila-tique__datos {
+  display: grid;
+  grid-template-columns: 64px 72px minmax(0, 1fr);
+  gap: var(--espacio-2);
+}
+
+.fila-tique .campo__control {
+  min-width: 0;
+}
+
+.tique__barra {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3) var(--espacio-4) calc(var(--espacio-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-borde);
+  background: var(--color-fondo);
+}
+
 /* ---------- Clave de Claude ---------- */
 
 .clave,

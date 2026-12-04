@@ -52,8 +52,8 @@ test('Platos y derivados', () => {
 });
 
 test('las excepciones son las de la spec', () => {
-  assert.deepEqual([...(SIN_PLAZO ?? [])], ['ahumado', 'caldo', 'concentrado', 'condensado', 'crema', 'croqueta', 'diente',
-    'fresco', 'frito', 'helado', 'molde', 'polvo', 'rallado', 'salsa', 'seco', 'sopa', 'tostado', 'triturado', 'con leche']);
+  assert.deepEqual([...(SIN_PLAZO ?? [])], ['ahumado', 'asado', 'caldo', 'concentrado', 'condensado', 'crema', 'croqueta', 'diente',
+    'fresco', 'frito', 'helado', 'molde', 'pizza', 'polvo', 'rallado', 'salsa', 'seco', 'sopa', 'tostado', 'triturado', 'con leche']);
   assert.ok(Object.isFrozen(SIN_PLAZO));
   for (const excepcion of SIN_PLAZO) assert.equal(plazoDeProducto(`Pollo ${excepcion}`), null, excepcion);
 });
@@ -85,4 +85,8 @@ test('fecha propuesta desde la compra', () => {
 
 test('plazos.js está en el shell', () => {
   assert.match(readFileSync(new URL('../src/sw.js', import.meta.url), 'utf8'), /'\.\/js\/plazos\.js'/);
+});
+
+test('Asados y pizzas', () => {
+  for (const nombre of ['Pechuga de pollo asada', 'Pizza de pollo y bacon', 'POLLOS ASADOS']) assert.equal(plazoDeProducto(nombre), null, nombre);
 });

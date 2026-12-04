@@ -165,13 +165,56 @@ prueba('Abrir el detalle', async () => {
   igual(tarjetas(raiz)[0].getAttribute('href'), '#/producto/a%20b%2Fc');
 });
 
-prueba('Añadir producto', async () => {
-  const fab = (await montar()).querySelector('a.fab');
+const menuAnadir = () => document.querySelector('dialog.menu-anadir');
+async function abrirMenu() {
+  const raiz = await montar();
+  const fab = raiz.querySelector('button.fab');
   verdadero(fab, 'falta el botón Añadir');
-  igual(fab.getAttribute('href'), '#/producto/nuevo');
-  igual(fab.getAttribute('aria-label'), 'Añadir producto');
-  igual(fab.textContent.trim(), 'Añadir', 'texto visible');
-  verdadero(fab.querySelector('svg'), 'icono +');
+  fab.click();
+  return { raiz, fab };
+}
+function cerrarMenus() {
+  document.querySelectorAll('dialog.menu-anadir').forEach((d) => { if (d.open) d.close(); d.remove(); });
+}
+
+prueba('Añadir producto', async () => {
+  try {
+    const { fab } = await abrirMenu();
+    igual(fab.textContent.trim(), 'Añadir', 'texto visible');
+    igual(fab.getAttribute('aria-haspopup'), 'dialog');
+    verdadero(fab.querySelector('svg'), 'icono +');
+    verdadero(menuAnadir()?.open, 'abre el menú');
+    const producto = [...menuAnadir().querySelectorAll('a')].find((a) => a.textContent.trim() === 'Producto');
+    igual(producto?.getAttribute('href'), '#/producto/nuevo');
+    producto.addEventListener('click', (e) => e.preventDefault());
+    producto.click();
+    igual(menuAnadir(), null, 'se cierra al elegir');
+  } finally {
+    cerrarMenus();
+  }
+});
+
+prueba('Añadir desde tique', async () => {
+  try {
+    await abrirMenu();
+    const tique = [...menuAnadir().querySelectorAll('a')].find((a) => a.textContent.trim() === 'Desde tique');
+    igual(tique?.getAttribute('href'), '#/tique');
+  } finally {
+    cerrarMenus();
+  }
+});
+
+prueba('Cerrar el menú', async () => {
+  try {
+    const { fab } = await abrirMenu();
+    menuAnadir().dispatchEvent(new Event('cancel', { cancelable: true }));
+    igual(menuAnadir(), null);
+    fab.click();
+    menuAnadir().click(); // un toque en el fondo
+    igual(menuAnadir(), null);
+  } finally {
+    cerrarMenus();
+  }
 });
 
 // ---------- Filtros ----------
@@ -330,7 +373,7 @@ prueba('Sin coincidencias', async () => {
   igual(raiz.querySelector('.listado__vacio b'), null, 'el texto no se interpreta como HTML');
   buscar(raiz, 'zzz');
   igual(texto(raiz, '.listado__vacio-titulo'), 'Ningún producto coincide con «zzz»');
-  verdadero(raiz.querySelector('a.fab'), 'el botón Añadir sigue visible');
+  verdadero(raiz.querySelector('.fab'), 'el botón Añadir sigue visible');
   igual(raiz.querySelector('.listado__buscador').hidden, false, 'el buscador sigue visible');
 });
 
@@ -383,7 +426,7 @@ prueba('Sin productos', async () => {
   verdadero(vacio.querySelector('svg'), 'falta el icono');
   igual(raiz.querySelector('[role="tablist"]').hidden, true, 'las pestañas se ocultan');
   igual(raiz.querySelector('.listado__buscador')?.hidden, true, 'el buscador se oculta');
-  verdadero(raiz.querySelector('a.fab'), 'el botón + sigue visible');
+  verdadero(raiz.querySelector('.fab'), 'el botón + sigue visible');
   igual(raiz.querySelector('.lista-productos'), null);
 });
 
@@ -409,7 +452,7 @@ prueba('Almacenamiento no disponible', async () => {
   igual(texto(error, '.listado__error-titulo'), 'No se pudieron cargar los productos');
   const boton = error.querySelector('button');
   igual(boton?.textContent.trim(), 'Reintentar');
-  verdadero(raiz.querySelector('a.fab'), 'el botón Añadir sigue visible');
+  verdadero(raiz.querySelector('.fab'), 'el botón Añadir sigue visible');
   igual(raiz.querySelector('[role="tabpanel"]').hasAttribute('aria-busy'), false, 'deja de estar ocupado');
   const pantalla = listado.crearPantallaListado({ hoy: () => HOY_FIJO, listar: fallo });
   await pantalla.cargado;
@@ -1028,7 +1071,7 @@ prueba('Última fila visible', async () => {
     const filas = tarjetas(raiz);
     igual(filas.length, 15);
     const ultima = filas.at(-1).getBoundingClientRect();
-    const fab = raiz.querySelector('a.fab').getBoundingClientRect();
+    const fab = raiz.querySelector('.fab').getBoundingClientRect();
     verdadero(fab.height > 0, 'el botón Añadir se ve');
     verdadero(ultima.bottom <= fab.top, `la última fila acaba en ${ultima.bottom} y Añadir empieza en ${fab.top}`);
   } finally {

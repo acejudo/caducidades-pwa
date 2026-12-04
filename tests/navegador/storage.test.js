@@ -570,3 +570,27 @@ prueba('Plazos al máximo en el dispositivo', async () => {
   await storage.guardarPlazo({ ...TOFU, dias: 8 });
   igual((await storage.listarTodosLosPlazos()).length, 500);
 });
+
+// ---------- Alta de varios productos (importar-ticket) ----------
+
+prueba('Alta de varios', async () => {
+  const { avisos, dejar } = escucharCambios();
+  try {
+    const creados = await storage.crearProductos([
+      { ...MINIMO, nombre: 'Uno' }, { ...MINIMO, nombre: 'Dos' }, { ...MINIMO, nombre: 'Tres', tienda: 'Dia' },
+    ]);
+    igual(creados.length, 3);
+    igualProfundo((await storage.listarProductos()).map((p) => p.nombre).sort(), ['Dos', 'Tres', 'Uno']);
+    igual(avisos.length, 1, 'un único aviso');
+  } finally {
+    dejar();
+  }
+});
+
+prueba('Uno no válido', async () => {
+  await rechaza(storage.crearProductos([{ ...MINIMO, nombre: 'Uno' }, { ...MINIMO, nombre: '' }]), Error);
+  igual((await storage.listarProductos()).length, 0);
+  await llenarDirecto(1999);
+  await rechaza(storage.crearProductos([{ ...MINIMO }, { ...MINIMO }]), storage.ErrorLimiteProductos);
+  igual(await contarDirecto(), 1999);
+});

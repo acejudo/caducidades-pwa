@@ -34,6 +34,8 @@ const SHELL_FILES = [
   './js/claude.js',
   './js/clave-claude.js',
   './js/pantalla-clave.js',
+  './js/tique.js',
+  './js/leer-tique.js',
   './js/ultima-tienda.js',
   './js/sincronizacion.js',
   './js/sincronizador.js',
