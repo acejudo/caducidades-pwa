@@ -20,7 +20,7 @@
 - [x] 4.1 `npm test` y `npm run test:navegador` en verde.
 - [x] 4.2 Capturas a 360×740 y 390×740 de Ajustes y Clave de Claude, sin clave y con una falsa: sin cortes ni errores de consola o CSP, y Ajustes sin scroll a 390×740.
 - [x] 4.3 Repasar el diff con la regla de `CLAUDE.md` y comprobar que no hay ninguna clave real.
-- [ ] 4.4 Manual (usuario): pegar la clave en el móvil, "Probar clave" responde "La clave funciona", sigue ahí al cerrar y abrir la app, y desaparece al cerrar sesión.
+- [x] 4.4 Manual (usuario): pegar la clave en el móvil, "Probar clave" responde "La clave funciona", sigue ahí al cerrar y abrir la app, y desaparece al cerrar sesión.
 
 ## Workflow follow-up
 

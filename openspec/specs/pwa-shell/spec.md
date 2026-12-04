@@ -50,11 +50,11 @@ El Service Worker MUST NOT guardar en caché ni interceptar las peticiones a otr
 - **THEN** la petición va directamente a la red y su respuesta no se guarda en la caché del shell
 
 ### Requirement: Política de seguridad de contenido
-La página principal SHALL declarar una *Content-Security-Policy* que limite los scripts a la propia app y al cliente de Google Sign-In, y las conexiones a la propia app, las APIs de Google y Google Sign-In. MUST NOT permitir scripts en línea (`'unsafe-inline'`) ni `eval` (`'unsafe-eval'`). Con la política activa, el login, la sincronización, el cierre de sesión y el funcionamiento sin conexión MUST seguir funcionando.
+La página principal SHALL declarar una *Content-Security-Policy* que limite los scripts a la propia app y al cliente de Google Sign-In, y las conexiones a la propia app, las APIs de Google, Google Sign-In y las peticiones a Claude. MUST NOT permitir scripts en línea (`'unsafe-inline'`) ni `eval` (`'unsafe-eval'`). Con la política activa, el login, la sincronización, el cierre de sesión y el funcionamiento sin conexión MUST seguir funcionando.
 
 #### Scenario: Política declarada
 - **WHEN** se inspecciona la página principal publicada
-- **THEN** declara una política con `script-src 'self' https://accounts.google.com/gsi/client`, `connect-src` limitado a `'self'`, `https://www.googleapis.com`, `https://oauth2.googleapis.com` y `https://accounts.google.com/gsi/`, `img-src 'self' blob:`, `object-src 'none'` y `base-uri 'self'`, sin `'unsafe-inline'` ni `'unsafe-eval'` en ninguna directiva
+- **THEN** declara una política con `script-src 'self' https://accounts.google.com/gsi/client`, `connect-src` limitado a `'self'`, `https://www.googleapis.com`, `https://oauth2.googleapis.com`, `https://accounts.google.com/gsi/` y `https://api.anthropic.com/v1/messages`, `img-src 'self' blob:`, `object-src 'none'` y `base-uri 'self'`, sin `'unsafe-inline'` ni `'unsafe-eval'` en ninguna directiva
 
 #### Scenario: Script de otro origen bloqueado
 - **WHEN** algo intenta cargar en la app un script de un origen que no es la propia app ni Google Sign-In

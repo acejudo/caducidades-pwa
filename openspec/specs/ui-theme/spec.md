@@ -42,7 +42,7 @@ El sistema visual SHALL incluir estilos base para botón primario (fondo azul, t
 - **THEN** tiene fondo `#2563EB`, texto blanco, esquinas redondeadas y una altura de al menos 44 px
 
 ### Requirement: Ajustes en una sola pantalla
-Ajustes SHALL caber entero, sin scroll, en una pantalla de 390×740 px: las secciones de sincronización, avisos y cuenta, la fila "Plazos aprendidos (N)" y el botón "Cerrar sesión", por encima de la zona segura inferior. El margen inferior MUST dejar visible el último elemento, sin espacio sobrante que permita desplazar la pantalla. Los controles MUST conservar el tamaño táctil mínimo.
+Ajustes SHALL caber entero, sin scroll, en una pantalla de 390×740 px: las secciones de sincronización, avisos y cuenta, las filas "Plazos aprendidos (N)" y "Clave de Claude" y el botón "Cerrar sesión", por encima de la zona segura inferior. El margen inferior MUST dejar visible el último elemento, sin espacio sobrante que permita desplazar la pantalla. Los controles MUST conservar el tamaño táctil mínimo.
 
 #### Scenario: Ajustes sin scroll
 - **WHEN** el usuario abre Ajustes en una pantalla de 390×740 px, con la lista sin sincronizar
@@ -55,6 +55,10 @@ Ajustes SHALL caber entero, sin scroll, en una pantalla de 390×740 px: las secc
 #### Scenario: Fila de plazos
 - **WHEN** hay 3 plazos aprendidos y se abre Ajustes
 - **THEN** se ve "Plazos aprendidos (3)", con el tamaño táctil mínimo, que abre su pantalla
+
+#### Scenario: Fila de la clave
+- **WHEN** se abre Ajustes
+- **THEN** se ve "Clave de Claude" con "Guardada" o "Sin clave", con el tamaño táctil mínimo
 
 ### Requirement: Zona táctil mínima
 Los botones, los accesos de la cabecera y cualquier otro control interactivo MUST tener una zona táctil de al menos 44×44 px.

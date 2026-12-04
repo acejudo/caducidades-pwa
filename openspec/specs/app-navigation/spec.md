@@ -143,3 +143,10 @@ La app SHALL ofrecer, con sesión, la pantalla "Plazos aprendidos" en `#/ajustes
 #### Scenario: Plazos sin sesión
 - **WHEN** se abre `#/ajustes/plazos` sin sesión
 - **THEN** se muestra Login
+
+### Requirement: Ruta de Clave de Claude
+La app SHALL ofrecer, con sesión, la pantalla "Clave de Claude" en `#/ajustes/clave`, con flecha de volver a Ajustes.
+
+#### Scenario: Abrir y volver de la clave
+- **WHEN** el usuario toca "Clave de Claude" en Ajustes y después la flecha
+- **THEN** ve la pantalla y vuelve a Ajustes
