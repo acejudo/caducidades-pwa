@@ -19,6 +19,14 @@ test('límites de datos (endurecimiento-seguridad)', () => {
   assert.equal(constantes.MARGEN_FUTURO_MS, 86_400_000);
 });
 
+test('lista de la compra (lista-compra)', () => {
+  assert.equal(constantes.COMPRA_MAX, 500);
+  assert.equal(constantes.COMPRA_MAX_BYTES, 256 * 1024);
+  assert.equal(constantes.COMPRA_NOMBRE_MAX, 100);
+  assert.equal(constantes.COMPRA_CANTIDAD_MAX, 20);
+  assert.equal(constantes.DRIVE_COMPRA, 'compra.json');
+});
+
 test('cantidad máxima (validacion-datos-drive)', () => {
   assert.equal(constantes.CANTIDAD_MAX, 9999);
 });

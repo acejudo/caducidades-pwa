@@ -35,6 +35,7 @@ No se publicará en ninguna tienda de aplicaciones.
 | Fecha de compra                  | Campo opcional                                                              |
 | Sincronización                   | Sincronizar datos con Google Drive                                          |
 | Modo offline                     | La app funciona sin conexión usando datos locales                           |
+| Lista de la compra               | Lista compartida donde cada uno apunta lo que hay que comprar y lo tacha al comprarlo |
 | **Autenticación restringida**    | Login obligatorio con Google. Solo emails autorizados pueden entrar         |
 
 ---
@@ -102,6 +103,11 @@ No se publicará en ninguna tienda de aplicaciones.
 - Al guardar un alta con una fecha de caducidad puesta por el usuario, la app aprende los días que dura ese nombre en ese sitio, y los propone en las siguientes altas antes que la tabla fija. Como máximo, 500 plazos.
 - Se guardan en el dispositivo y se comparten por Drive en `plazos.json`, en la carpeta de la lista.
 
+### 4.6 Lista de la compra
+
+- Cada artículo tiene nombre (1 a 100 caracteres), cantidad opcional en texto libre (hasta 20 caracteres), el email de quien lo añadió, la fecha en que se añadió y la fecha en que se compró (vacía si falta por comprar), además de `eliminado` y `actualizado` como los productos. Como máximo, 500 artículos contando las bajas.
+- Se guarda en el dispositivo y se comparte por Drive en `compra.json`, en la carpeta de la lista.
+
 ---
 
 ## 5. Pantallas de la Aplicación
@@ -116,6 +122,7 @@ No se publicará en ninguna tienda de aplicaciones.
 ### 5.1 Listado (Pantalla principal)
 
 - Cabecera con título “Caducidades”, icono de estado de sincronización e icono de **Ajustes**
+- Arriba, las pestañas del inicio: **Caducidades** (esta pantalla) y **Compra · N** (lo que falta por comprar), que abre la lista de la compra
 - Buscador “Buscar producto”: filtra por nombre mientras se escribe, sin distinguir mayúsculas ni acentos, junto con el filtro activo. No se conserva al salir del Listado
 - Filtros con contador: Todos · N | Caducados · N | Esta semana · N (hoy y los próximos 7 días). Los contadores no dependen de la búsqueda
 - Lista agrupada en secciones con su cabecera y su número de productos: **Caducados**, **Esta semana** y **Más adelante** (solo las que tienen productos), ordenada por `fechaCaducidad` ascendente dentro de cada una
@@ -178,6 +185,14 @@ En un móvil de 390×740 el alta y la edición caben enteras sin hacer scroll.
 - Sitio y fecha de cada producto: primero lo aprendido y la tabla fija, aplicados al nombre legible; si no hay nada, lo que sugiere Claude.
 - Revisión: tienda y fecha de compra arriba y una fila por producto, marcada y editable, con la foto que sugiere su nombre (con la que se guarda). "Añadir N productos" los guarda a la vez y aprende los plazos.
 
+### 5.7 Compra (lista de la compra)
+
+- Ruta `#/compra`. Cabecera con título “Compra”, icono de sincronización e icono de Ajustes, y las mismas pestañas del inicio con **Compra** seleccionada.
+- Arriba, “Añadir algo…”, una cantidad opcional y el botón +. Si el nombre ya está en “Por comprar” (sin distinguir mayúsculas, tildes ni espacios repetidos) no se añade y se avisa “Ya está en la lista”; si solo está en “Comprado”, vuelve a “Por comprar”.
+- Dos secciones: **Por comprar · N** (lo último añadido arriba, con “Añadido por ti” o la parte del email de la otra persona antes de la @) y **Comprado · N** (tachado, lo último comprado arriba).
+- Tocar un artículo lo pasa a “Comprado” y tocarlo otra vez lo devuelve. Deslizar muestra “Eliminar”, que lo borra sin preguntar. “Vaciar” borra lo comprado tras confirmar.
+- Funciona sin conexión. Con la pantalla abierta, lo que llega al sincronizar se ve sin salir de ella.
+
 ### 5.5 Ajustes
 
 - Estado de sincronización con Google Drive
@@ -234,6 +249,7 @@ Se abre con el icono de la cabecera del Listado y vuelve a él con la flecha. En
 2. Se guarda una copia local (localStorage o IndexedDB)
 3. Cualquier cambio (alta/edición/baja) se guarda primero en local y luego se sube a Drive
 4. Si no hay conexión → se trabaja solo en local y se sincroniza cuando vuelva la conexión
+5. Después de la lista se sincronizan, por este orden, la lista de la compra (`compra.json`), las fotos y los plazos aprendidos (`plazos.json`). La compra y los plazos son archivos propios en la carpeta de la lista, con las mismas comprobaciones de dueño, fusión y límites. Si falla la compra, lo que va detrás espera a la siguiente sincronización.
 
 ### Resolución de conflictos
 

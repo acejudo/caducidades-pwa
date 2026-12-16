@@ -55,3 +55,29 @@ test('cada ruta usa una pantalla que existe', () => {
   assert.ok(usadas.length > 5);
   for (const nombre of usadas) assert.ok(definidas.includes(nombre), `ui.js no define pantallas.${nombre}`);
 });
+
+// ---------- Compra (lista-compra) ----------
+
+test('Acceso directo a Compra', () => {
+  const opciones = opcionesDe('/compra');
+  assert.match(opciones, /titulo: 'Compra'/);
+  assert.match(opciones, /render: pantallas\.compra/);
+  assert.doesNotMatch(opciones, /padre:/, 'es una pantalla de inicio, sin flecha');
+  assert.ok(app.indexOf("registrar('/compra',") < app.indexOf("registrar('/producto/:id',"), 'antes de las rutas con parámetro');
+});
+
+test('Compra sin sesión', () => {
+  // El guardián manda a Login cualquier ruta que no sea Login cuando no hay sesión.
+  assert.match(app, /return path === '\/login' \? true : '\/login';/);
+});
+
+test('Icono en Compra', () => {
+  assert.match(opcionesDe('/compra'), /mostrarSincronizacion: true/);
+  assert.match(ui, /if \(ruta\.mostrarSincronizacion\)/);
+});
+
+test('Abrir Ajustes desde Compra: la flecha vuelve por el historial', () => {
+  // Ajustes conserva su padre; con historial dentro de la app, volver() usa history.back().
+  assert.match(opcionesDe('/ajustes'), /padre: '\/listado'/);
+  assert.match(leer('src/js/router.js'), /if \(profundidad > 0\) \{\s*history\.back\(\);/);
+});

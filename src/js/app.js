@@ -52,6 +52,8 @@ async function arrancar(router, ui, auth) {
   // Orden importante: las rutas estáticas antes que las de parámetro.
   registrar('/login', { titulo: 'Caducidades', mostrarCabecera: false, render: pantallas.login });
   registrar('/listado', { titulo: 'Caducidades', mostrarSincronizacion: true, render: pantallas.listado });
+  // Compra es la otra pantalla de inicio (pestañas): sin flecha de volver.
+  registrar('/compra', { titulo: 'Compra', mostrarSincronizacion: true, render: pantallas.compra });
   registrar('/ticket', { titulo: 'Leer ticket', padre: '/listado', render: pantallas.ticket });
   registrar('/producto/nuevo', { titulo: 'Nuevo producto', padre: '/listado', render: pantallas.nuevo });
   // Elegir foto tiene una ruta por formulario de origen: sabe a cuál devolver la foto y

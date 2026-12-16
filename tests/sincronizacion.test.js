@@ -604,3 +604,55 @@ describe('Archivo de plazos', () => {
     assert.throws(() => prepararPlazos(muchos, AHORA), (e) => e.name === 'ErrorPlazosLlenos');
   });
 });
+
+// ---------- Lista de la compra (lista-compra) ----------
+
+describe('Archivo de la compra', () => {
+  const { leerCompra, prepararCompra } = sincronizacionPlazos;
+  const ID = '3f2b8c1e-9a4d-4e6f-8b2a-1c5d7e9f0a3b';
+  const art = (cambios = {}) => ({
+    id: ID, nombre: 'Leche', cantidad: '2', anadidoPor: 'ana@example.com', anadido: '2026-12-10T10:00:00.000Z',
+    comprado: null, eliminado: false, actualizado: '2026-12-10T10:00:00.000Z', ...cambios,
+  });
+  const archivo = (compra) => JSON.stringify({ version: 1, compra });
+  const idN = (i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`;
+
+  test('ida y vuelta de la compra', () => {
+    const { compra } = leerCompra(archivo([art(), art({ id: idN(1), nombre: 'Pan', comprado: '2026-12-11T10:00:00.000Z' })]), AHORA);
+    assert.equal(compra.length, 2);
+    const porId = (lista) => [...lista].sort((x, y) => x.id.localeCompare(y.id));
+    assert.deepEqual(porId(leerCompra(prepararCompra(compra, AHORA), AHORA).compra), porId(compra));
+    assert.ok(!prepararCompra(compra, AHORA).includes('\n'), 'sin sangría');
+  });
+
+  test('Un producto de la compra no válido en Drive', () => {
+    const malos = [
+      { nombre: 'a'.repeat(300) }, { nombre: '' }, { cantidad: 'x'.repeat(21) }, { id: 'no' }, { anadidoPor: 'nadie' },
+      { comprado: 'hoy' }, { eliminado: 'no' }, { actualizado: 'ayer' },
+    ];
+    const { compra } = leerCompra(archivo([art(), ...malos.map((m, i) => art({ id: idN(i + 1), ...m })), null, 5]), AHORA);
+    assert.deepEqual(compra.map((a) => a.nombre), ['Leche']);
+    assert.ok(!('extra' in leerCompra(archivo([art({ extra: 1 })]), AHORA).compra[0]));
+  });
+
+  test('Archivo de la compra dañado', () => {
+    const muchos = Array.from({ length: 501 }, (_, i) => art({ id: idN(i) }));
+    for (const texto of ['no es json', '[]', '{"version":2,"compra":[]}', '{"version":1}', archivo(muchos)]) {
+      assert.throws(() => leerCompra(texto, AHORA), (e) => e.name === 'ErrorCompraNoValida', texto.slice(0, 30));
+    }
+  });
+
+  test('una fecha futura de la compra se corrige', () => {
+    const r = leerCompra(archivo([art({ actualizado: '2099-01-01T00:00:00.000Z' })]), AHORA);
+    assert.equal(r.compra[0].actualizado, AHORA.toISOString());
+    assert.equal(r.corregidos, 1);
+  });
+
+  test('Compra junta por encima del máximo', () => {
+    const muchos = Array.from({ length: 501 }, (_, i) => art({ id: idN(i) }));
+    assert.throws(() => prepararCompra(muchos, AHORA), (e) => e.name === 'ErrorCompraLlena');
+    // 500 artículos con nombres largos superan los 256 KB.
+    const grandes = Array.from({ length: 500 }, (_, i) => art({ id: idN(i), nombre: 'n'.repeat(100), cantidad: 'c'.repeat(20), anadidoPor: `${'a'.repeat(240)}@x.es` }));
+    assert.throws(() => prepararCompra(grandes, AHORA), (e) => e.name === 'ErrorCompraLlena');
+  });
+});

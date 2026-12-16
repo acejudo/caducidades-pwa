@@ -80,7 +80,7 @@ function crearDriveFalso() {
 
   const cliente = {
     buscarListas: () => llamar('buscarListas', () => [...archivos.entries()]
-      .filter(([, a]) => !a.plazos)
+      .filter(([, a]) => !a.plazos && !a.compra)
       .sort(([, a], [, b]) => a.createdTime.localeCompare(b.createdTime))
       .map(([id, a]) => ({
         id, createdTime: a.createdTime, version: String(a.version), ownedByMe: a.ownedByMe, owners: a.owners, parents: [a.carpeta],
@@ -108,6 +108,17 @@ function crearDriveFalso() {
       contador += 1;
       const id = `plazos-${contador}`;
       archivos.set(id, { texto, version: 1, createdTime: AHORA.toISOString(), ownedByMe: true, owners: [{ emailAddress: PROPIA }], carpeta, plazos: true });
+      return id;
+    }),
+    // Lista de la compra: en el mismo mapa, con `compra: true`.
+    buscarCompra: (carpeta) => llamar('buscarCompra', () => [...archivos.entries()]
+      .filter(([, a]) => a.compra && a.carpeta === carpeta)
+      .sort(([, a], [, b]) => a.createdTime.localeCompare(b.createdTime))
+      .map(([id, a]) => ({ id, ownedByMe: a.ownedByMe, owners: a.owners }))),
+    crearCompra: (carpeta, texto) => llamar('crearCompra', () => {
+      contador += 1;
+      const id = `compra-${contador}`;
+      archivos.set(id, { texto, version: 1, createdTime: AHORA.toISOString(), ownedByMe: true, owners: [{ emailAddress: PROPIA }], carpeta, compra: true });
       return id;
     }),
     // Fotos (fotos-reales).
@@ -1046,6 +1057,174 @@ prueba('Fallo solo en los plazos', async () => {
     igual(estado().texto, 'Error al sincronizar');
     igual(estado().pendiente, true);
     igual(driveFalso.llamadas.filter((m) => m === 'buscarPlazos').length, 1, 'no busca otra lista');
+    igual(prefs.leer().archivoId, 'lista');
+  }
+});
+
+// ---------- Lista de la compra (lista-compra) ----------
+
+const compraMod = await import('../../src/js/compra.js').catch(() => ({}));
+const SESION_B = Object.freeze({ email: 'ana@example.com' });
+const artCompra = (nombre, sesion = { email: PROPIA }, ahora = new Date()) => compraMod.nuevoArticulo({ nombre }, sesion, ahora);
+function ponerCompra(id, compra, { dueno = PROPIA, createdTime = '2026-11-01T00:00:00.000Z', texto } = {}) {
+  driveFalso.archivos.set(id, {
+    texto: texto ?? JSON.stringify({ version: 1, compra }), version: 1, createdTime, ownedByMe: dueno === PROPIA,
+    owners: [{ emailAddress: dueno }], carpeta: 'carpeta-lista', compra: true,
+  });
+}
+const compraEn = (id) => JSON.parse(driveFalso.archivos.get(id).texto).compra;
+const compraLocal = async () => (await storage.listarCompra()).map((a) => `${a.nombre}${a.comprado ? ' (comprado)' : ''}`).sort();
+const archivosCompra = () => [...driveFalso.archivos.keys()].filter((id) => id.startsWith('compra-'));
+
+prueba('Compartir un producto de la compra', async () => {
+  driveFalso.poner('lista', []);
+  await storage.guardarArticulo(artCompra('Leche'));
+  await crear().sincronizar();
+  igual(estado().texto, 'Sincronizado');
+  igual(archivosCompra().length, 1, 'se crea compra.json');
+  await borrarPlazosLocales(); // otro dispositivo, recién instalado
+  await sinc.sincronizar();
+  const [leche] = await storage.listarCompra();
+  igual(leche?.nombre, 'Leche', 'el otro la recibe');
+  igual(leche.anadidoPor, PROPIA, 'con quién la añadió');
+  igual(leche.comprado, null);
+});
+
+prueba('Compartir una compra', async () => {
+  driveFalso.poner('lista', []);
+  const leche = artCompra('Leche', SESION_B, new Date('2026-11-10T10:00:00.000Z'));
+  ponerCompra('c', [leche]);
+  await storage.guardarCompraSincronizada([leche]);
+  await storage.guardarArticulo(compraMod.comprar(leche));
+  await crear().sincronizar();
+  verdadero(compraEn('c')[0].comprado, 'llega comprada a Drive');
+  await borrarPlazosLocales();
+  await sinc.sincronizar();
+  igualProfundo(await compraLocal(), ['Leche (comprado)']);
+});
+
+prueba('Sin compra que compartir', async () => {
+  driveFalso.poner('lista', []);
+  await crear().sincronizar();
+  igual(archivosCompra().length, 0);
+  igual(driveFalso.llamadas.includes('crearCompra'), false);
+  igual(estado().texto, 'Sincronizado');
+});
+
+prueba('Archivo de compra de otra cuenta', async () => {
+  driveFalso.poner('lista', []);
+  ponerCompra('ajeno', [artCompra('Ajeno')], { dueno: 'otro@example.com' });
+  await storage.guardarArticulo(artCompra('Leche'));
+  await crear().sincronizar();
+  igual(driveFalso.tocado('ajeno'), false, 'ni se lee ni se escribe');
+  igual(archivosCompra().length, 1, 'se crea uno propio');
+  igualProfundo(await compraLocal(), ['Leche']);
+});
+
+prueba('compra: se usa el más antiguo de una cuenta autorizada', async () => {
+  driveFalso.poner('lista', []);
+  ponerCompra('nuevo', [artCompra('Nuevo')], { createdTime: '2026-11-05T00:00:00.000Z' });
+  ponerCompra('antiguo', [artCompra('Antiguo', SESION_B)], { dueno: 'ana@example.com' });
+  await crear().sincronizar();
+  igualProfundo(await compraLocal(), ['Antiguo']);
+  igual(driveFalso.tocado('nuevo'), false);
+});
+
+prueba('Compra sin carpeta conocida', async () => {
+  driveFalso.poner('lista', []);
+  driveFalso.archivos.get('lista').carpeta = null;
+  await storage.guardarArticulo(artCompra('Leche'));
+  await crear().sincronizar();
+  igual(estado().texto, 'Sincronizado');
+  igualProfundo(await compraLocal(), ['Leche']);
+});
+
+prueba('Marcado en los dos', async () => {
+  driveFalso.poner('lista', []);
+  const pan = artCompra('Pan', SESION_B, new Date('2026-11-10T10:00:00.000Z'));
+  // El otro dispositivo lo compró antes; este lo devuelve después (más reciente).
+  ponerCompra('c', [compraMod.comprar(pan, new Date('2026-11-11T10:00:00.000Z'))]);
+  await storage.guardarCompraSincronizada([compraMod.comprar(pan, new Date('2026-11-11T10:00:00.000Z'))]);
+  await storage.guardarArticulo(compraMod.devolver((await storage.listarCompra())[0], new Date('2026-11-12T10:00:00.000Z')));
+  await crear().sincronizar();
+  igualProfundo(await compraLocal(), ['Pan']);
+  igual(compraEn('c')[0].comprado, null, 'en Drive también queda por comprar');
+});
+
+prueba('Vaciado en un dispositivo', async () => {
+  driveFalso.poner('lista', []);
+  const cafe = compraMod.comprar(artCompra('Café', SESION_B, new Date('2026-11-10T10:00:00.000Z')), new Date('2026-11-10T11:00:00.000Z'));
+  const leche = artCompra('Leche', SESION_B, new Date('2026-11-10T10:00:00.000Z'));
+  ponerCompra('c', [cafe, leche]);
+  await storage.guardarCompraSincronizada([cafe, leche]);
+  await storage.borrarArticulos([cafe.id]);
+  await crear().sincronizar();
+  igual(compraEn('c').find((a) => a.id === cafe.id).eliminado, true, 'la baja llega a Drive');
+  await borrarPlazosLocales();
+  await sinc.sincronizar();
+  igualProfundo(await compraLocal(), ['Leche'], 'el otro deja de verlo');
+});
+
+prueba('compra: el archivo cambia entre la lectura y la escritura', async () => {
+  driveFalso.poner('lista', []);
+  ponerCompra('c', []);
+  await storage.guardarArticulo(artCompra('Leche'));
+  crear();
+  driveFalso.despuesDe('buscarCompra', () => driveFalso.despuesDe('leer', () => {
+    ponerCompra('c', [artCompra('Huevos', SESION_B)]);
+    driveFalso.archivos.get('c').version = 9;
+  }));
+  await sinc.sincronizar();
+  igualProfundo(compraEn('c').map((a) => a.nombre).sort(), ['Huevos', 'Leche']);
+});
+
+prueba('Archivo de la compra dañado', async () => {
+  driveFalso.poner('lista', []);
+  ponerCompra('c', [], { texto: 'no es json' });
+  await storage.guardarArticulo(artCompra('Leche'));
+  await crear().sincronizar();
+  igual(estado().error, 'El archivo de la lista de la compra en Drive no es válido.');
+  igual(driveFalso.archivos.get('c').texto, 'no es json');
+  igualProfundo(await compraLocal(), ['Leche']);
+  driveFalso.despuesDe('buscarCompra', () => driveFalso.fallar('leer', new drive.ErrorArchivoGrande()));
+  await sinc.sincronizar();
+  igual(estado().error, 'El archivo de la lista de la compra en Drive no es válido.', 'demasiado grande');
+});
+
+prueba('Compra junta por encima del máximo', async () => {
+  driveFalso.poner('lista', []);
+  ponerCompra('c', Array.from({ length: 500 }, (_, i) => artCompra(`n${i}`, SESION_B, new Date('2026-11-10T10:00:00.000Z'))));
+  await storage.guardarArticulo(artCompra('Leche'));
+  await crear().sincronizar();
+  igual(estado().error, 'La lista de la compra está llena.');
+  igual(compraEn('c').length, 500);
+  igualProfundo(await compraLocal(), ['Leche']);
+});
+
+prueba('la compra va después de la lista y antes de las fotos y los plazos', async () => {
+  driveFalso.poner('lista', []);
+  await storage.guardarArticulo(artCompra('Leche'));
+  await storage.guardarPlazo({ nombre: 'Tofu', sitio: 'Nevera', dias: 7, origen: 'tu' });
+  await crear().sincronizar();
+  const { llamadas } = driveFalso;
+  verdadero(llamadas.indexOf('buscarCompra') > llamadas.indexOf('leer'), 'después de leer la lista');
+  verdadero(llamadas.indexOf('buscarCompra') < llamadas.indexOf('buscarPlazos'), 'antes de los plazos');
+});
+
+prueba('Fallo solo en la compra', async () => {
+  for (const fallo of [new drive.ErrorDrive(500), new drive.ErrorNoDisponible(404)]) {
+    const foto = `${uuid('f')}.webp`;
+    driveFalso.poner('lista', [producto('q', { nombre: 'Queso', foto: { tipo: 'real', valor: foto } })]);
+    crear();
+    driveFalso.llamadas.length = 0;
+    driveFalso.fallar('buscarCompra', fallo);
+    await sinc.sincronizar();
+    igualProfundo(await nombres(), ['Queso'], 'los productos quedan al día');
+    igual(estado().texto, 'Error al sincronizar');
+    igual(estado().pendiente, true);
+    igual(driveFalso.llamadas.filter((m) => m === 'buscarCompra').length, 1, 'no busca otra lista');
+    igual(driveFalso.llamadas.includes('buscarCarpetaFotos'), false, 'las fotos esperan');
+    igual(driveFalso.llamadas.includes('buscarPlazos'), false, 'los plazos esperan');
     igual(prefs.leer().archivoId, 'lista');
   }
 });

@@ -19,6 +19,7 @@ import { crearPantallaAjustes } from './ajustes.js';
 import { crearPantallaPlazos } from './plazos-aprendidos.js';
 import { crearPantallaClave } from './pantalla-clave.js';
 import { crearPantallaTique } from './leer-tique.js';
+import { crearPantallaCompra } from './pantalla-compra.js';
 
 // ---------- Sincronización con Drive ----------
 
@@ -216,6 +217,11 @@ export const pantallas = {
   elegirFoto: ({ params }) => crearPantallaElegirFoto({ para: params.id ? `editar:${params.id}` : 'nuevo' }).elemento,
 
   ajustes: pantallaAjustes,
+
+  compra: () => {
+    const { elemento, accionCabecera } = crearPantallaCompra({ sesion: sesionActual(), sincronizador });
+    return { elemento, accionCabecera };
+  },
 
   plazos: () => crearPantallaPlazos().elemento,
 

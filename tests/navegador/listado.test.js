@@ -1098,3 +1098,42 @@ prueba('los filtros caben en una fila a 360 px', async () => {
     zonaGestos.style.width = '390px';
   }
 });
+
+// ---------- Pestañas del inicio (lista-compra, app-navigation) ----------
+
+const compraMod = await import('../../src/js/compra.js').catch(() => ({}));
+const pestanasDe = (raiz) => [...raiz.querySelectorAll('.pestanas-inicio a')];
+const textoPestana = (a) => a.textContent.replace(/\s+/g, ' ').trim();
+
+async function guardarCompra(pendientes, comprados = 0) {
+  const sesion = { email: 'ana@example.com' };
+  for (let i = 0; i < pendientes; i += 1) await storage.guardarArticulo(compraMod.nuevoArticulo({ nombre: `p${i}` }, sesion));
+  for (let i = 0; i < comprados; i += 1) {
+    await storage.guardarArticulo(compraMod.comprar(compraMod.nuevoArticulo({ nombre: `c${i}` }, sesion)));
+  }
+}
+
+prueba('Ir a Compra', async () => {
+  await guardarCompra(6);
+  const raiz = await montar();
+  const [caducidades, compra] = pestanasDe(raiz);
+  igual(textoPestana(caducidades), 'Caducidades');
+  igual(caducidades.getAttribute('aria-current'), 'page');
+  igual(textoPestana(compra), 'Compra · 6');
+  igual(compra.getAttribute('href'), '#/compra');
+  igual(compra.hasAttribute('aria-current'), false);
+  igual(raiz.querySelector('.pestanas-inicio').getAttribute('aria-label'), 'Inicio');
+  igual(raiz.firstElementChild, raiz.querySelector('.pestanas-inicio'), 'van arriba del todo');
+});
+
+prueba('Contador (Listado)', async () => {
+  await guardarCompra(4, 2);
+  const raiz = await montar();
+  igual(textoPestana(pestanasDe(raiz)[1]), 'Compra · 4');
+});
+
+prueba('pestaña sin número si falla la lectura', async () => {
+  const raiz = await montar({ contarPendientes: async () => { throw new Error('roto'); } });
+  igual(textoPestana(pestanasDe(raiz)[1]), 'Compra');
+  verdadero(!/\b(false|null|undefined|NaN)\b/.test(raiz.textContent), 'sin texto suelto');
+});

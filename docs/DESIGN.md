@@ -99,8 +99,9 @@ Jerarquía clara:
 - Campos opcionales poco usados, plegados tras una fila “Añadir …” con borde discontinuo
 
 ### 4.4 Navegación
-- Sin barra de navegación inferior: el Listado es la pantalla de inicio
-- Ajustes se abre con un icono en la cabecera del Listado y las pantallas secundarias vuelven con la flecha de la cabecera
+- Sin barra de navegación inferior: el inicio son dos pantallas, Listado y Compra, que se cambian con las pestañas de arriba
+- Pestañas del inicio: control segmentado a todo el ancho (fondo gris claro, la actual en blanco con sombra suave), con “Caducidades” y “Compra · N”, cada una de al menos 44 px de alto
+- Ajustes se abre con un icono en la cabecera del Listado o de Compra y las pantallas secundarias vuelven con la flecha de la cabecera
 
 ---
 
@@ -115,10 +116,11 @@ Jerarquía clara:
 
 ### 5.1 Listado (Pantalla principal)
 - Cabecera con título + icono de sincronización + icono de Ajustes
+- Pestañas del inicio (ver 4.4), arriba del buscador
 - Buscador “Buscar producto”
 - Filtros en píldoras con contador (Todos · N / Caducados · N / Esta semana · N): la activa, oscura con texto blanco
 - Secciones “Caducados”, “Esta semana” y “Más adelante”, con el título en mayúsculas pequeñas de su color y el contador
-- Filas compactas (ver 4.2): unos 9 productos por pantalla a 390×844
+- Filas compactas (ver 4.2): unos 8 productos por pantalla a 390×844 sin avisos (las pestañas del inicio ocupan unos 60 px)
 - Botón flotante “Añadir” en la esquina inferior derecha, con un degradado del fondo debajo que suaviza el corte de la lista
 
 ### 5.2 Nuevo Producto / Editar Producto
@@ -155,6 +157,15 @@ Jerarquía clara:
 - Inicio: texto de ayuda y “Hacer foto” y “Galería” en una fila; sin clave, un enlace a “Clave de Claude”
 - “Leyendo el ticket…” mientras Claude responde; los errores, con “Reintentar” y los botones de foto
 - Revisión: tienda y fecha de compra en una fila; “N líneas omitidas”; una tarjeta por producto (casilla, miniatura de la foto sugerida y nombre; cantidad, unidad y sitio; fecha de caducidad); barra fija abajo con “Añadir N productos”
+
+### 5.7 Compra (lista de la compra)
+- Cabecera como la del Listado (título “Compra”, sincronización y Ajustes) y las pestañas del inicio con Compra seleccionada
+- Fila para añadir: campo “Añadir algo…” que ocupa el resto, campo “Cantidad” de unos 90 px y botón cuadrado azul con +, los tres de 46 px de alto
+- Secciones “Por comprar · N” y “Comprado · N” con el título en mayúsculas pequeñas grises, como las del Listado; “Vaciar” en azul a la derecha del título de Comprado
+- Filas de al menos 56 px en una tarjeta blanca con separadores: casilla redondeada de 22 px a la izquierda, nombre en semi-bold y, debajo, “Añadido por …” en pequeño gris; la cantidad a la derecha
+- Comprado: casilla azul con check blanco y nombre gris tachado
+- Deslizar muestra el botón rojo “Eliminar”, como en el Listado
+- Lista vacía: icono, “La lista está vacía” y “Añade lo que haga falta comprar”
 
 ### 5.5 Ajustes
 - Sección de sincronización con Google Drive (nube y nombre del servicio en una fila + estado + botón “Sincronizar ahora”)

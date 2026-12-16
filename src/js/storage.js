@@ -3,16 +3,18 @@
 // (nunca config.js), para poder probarse sin config.local.js.
 
 import {
-  ErrorValidacion, aplicarCambios, marcarEliminado, nuevoProducto, ordenarPorCaducidad,
+  ErrorValidacion, aplicarCambios, esIdProducto, marcarEliminado, nuevoProducto, ordenarPorCaducidad,
 } from './productos.js';
 import { idPlazo, nuevoPlazo } from './aprendidos.js';
+import { validarArticulo } from './compra.js';
 import { fusionar } from './sincronizacion.js';
-import { PRODUCTOS_MAX, PLAZOS_MAX } from './constantes.js';
+import { PRODUCTOS_MAX, PLAZOS_MAX, COMPRA_MAX } from './constantes.js';
 
-const VERSION = 3;
+const VERSION = 4;
 const ALMACEN = 'productos';
 const ALMACEN_FOTOS = 'fotos'; // fotos reales { nombre, blob, subida, creada } (v2)
 const ALMACEN_PLAZOS = 'plazos'; // plazos aprendidos (v3)
+const ALMACEN_COMPRA = 'compra'; // lista de la compra (v4)
 
 let nombreBaseDeDatos = 'caducidades';
 let conexion = null; // Promise<IDBDatabase> de la conexión abierta (o abriéndose)
@@ -40,6 +42,14 @@ export class ErrorLimitePlazos extends Error {
   constructor() {
     super(`No se pueden guardar más de ${PLAZOS_MAX} plazos`);
     this.name = 'ErrorLimitePlazos';
+  }
+}
+
+// El dispositivo ya tiene COMPRA_MAX artículos de la compra (bajas sin purgar incluidas).
+export class ErrorLimiteCompra extends Error {
+  constructor() {
+    super(`No se pueden guardar más de ${COMPRA_MAX} artículos de la compra`);
+    this.name = 'ErrorLimiteCompra';
   }
 }
 
@@ -74,6 +84,9 @@ function migrar(bd, versionAnterior) {
     // falls through
     case 2:
       bd.createObjectStore(ALMACEN_PLAZOS, { keyPath: 'id' });
+    // falls through
+    case 3:
+      bd.createObjectStore(ALMACEN_COMPRA, { keyPath: 'id' });
     // falls through
     default:
   }
@@ -127,7 +140,7 @@ function peticion(solicitud) {
 
 function esErrorDeDominio(error) {
   return error instanceof ErrorNoEncontrado || error instanceof ErrorValidacion || error instanceof ErrorLimiteProductos
-    || error instanceof ErrorLimitePlazos;
+    || error instanceof ErrorLimitePlazos || error instanceof ErrorLimiteCompra;
 }
 
 // Ejecuta `operacion(almacen)` en una transacción y devuelve su resultado cuando la
@@ -258,7 +271,7 @@ export async function guardarSincronizados(productos, idsPurgados = []) {
   await guardarFusionados(ALMACEN, productos, idsPurgados);
 }
 
-// Vale para productos y plazos: solo usa id, actualizado y eliminado.
+// Vale para productos, plazos y compra: solo usa id, actualizado y eliminado.
 async function guardarFusionados(nombreAlmacen, registros, idsPurgados) {
   await enTransaccion('readwrite', async (almacen) => {
     const guardados = await peticion(almacen.getAll());
@@ -361,4 +374,50 @@ export async function borrarPlazo(id) {
 // Como guardarSincronizados, con los plazos. No avisa de cambio local.
 export async function guardarPlazosSincronizados(plazos, idsPurgados = []) {
   await guardarFusionados(ALMACEN_PLAZOS, plazos, idsPurgados);
+}
+
+// ---------- Lista de la compra (lista-compra, design.md §2) ----------
+
+// Todos los artículos, también los borrados.
+export async function listarTodaLaCompra() {
+  return enTransaccion('readonly', (almacen) => peticion(almacen.getAll()), ALMACEN_COMPRA);
+}
+
+export async function listarCompra() {
+  return (await listarTodaLaCompra()).filter((articulo) => !articulo.eliminado);
+}
+
+// Guarda un artículo ya preparado por compra.js (alta o cambio). Lanza ErrorValidacion,
+// ErrorLimiteCompra o ErrorAlmacenamiento, sin cambiar nada.
+export async function guardarArticulo(articulo) {
+  const errores = validarArticulo(articulo);
+  if (!esIdProducto(articulo?.id)) errores.id = 'El id no es válido';
+  if (Object.keys(errores).length > 0) throw new ErrorValidacion(errores);
+  await enTransaccion('readwrite', async (almacen) => {
+    const anterior = await peticion(almacen.get(articulo.id));
+    if (!anterior && (await peticion(almacen.count())) >= COMPRA_MAX) throw new ErrorLimiteCompra();
+    await peticion(almacen.put(articulo));
+  }, ALMACEN_COMPRA);
+  avisarCambio();
+}
+
+// Marca como borrados los artículos (uno al deslizar, varios al vaciar) en una sola
+// transacción y con un solo aviso. Los que no existen o ya están borrados se saltan.
+export async function borrarArticulos(ids) {
+  const borrados = await enTransaccion('readwrite', async (almacen) => {
+    let cuantos = 0;
+    for (const id of ids) {
+      const guardado = await peticion(almacen.get(id));
+      if (!guardado || guardado.eliminado) continue;
+      await peticion(almacen.put(marcarEliminado(guardado)));
+      cuantos += 1;
+    }
+    return cuantos;
+  }, ALMACEN_COMPRA);
+  if (borrados > 0) avisarCambio();
+}
+
+// Como guardarSincronizados, con la compra. No avisa de cambio local.
+export async function guardarCompraSincronizada(articulos, idsPurgados = []) {
+  await guardarFusionados(ALMACEN_COMPRA, articulos, idsPurgados);
 }

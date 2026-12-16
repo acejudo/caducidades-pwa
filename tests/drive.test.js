@@ -456,3 +456,24 @@ describe('Archivo de plazos en Drive', () => {
     assert.equal((await cliente().leer('p', 50)).texto.length, 50);
   });
 });
+
+describe('Archivo de la compra en Drive', () => {
+  test('buscarCompra pide compra.json de la carpeta, con su dueño y el más antiguo primero', async () => {
+    regla(() => true, () => json({ files: [{ id: 'c' }] }));
+    assert.deepEqual(await cliente().buscarCompra("car'peta"), [{ id: 'c' }]);
+    const { searchParams } = peticiones[0].url;
+    const q = searchParams.get('q');
+    assert.match(q, /name = 'compra\.json'/);
+    assert.ok(q.includes("'car\\'peta' in parents"), q);
+    assert.match(q, /trashed = false/);
+    assert.equal(searchParams.get('orderBy'), 'createdTime');
+    assert.match(searchParams.get('fields'), /ownedByMe,owners\(emailAddress\)/);
+  });
+
+  test('crearCompra crea el archivo en la carpeta', async () => {
+    regla((p) => p.metodo === 'POST', () => json({ id: 'nuevo' }));
+    assert.equal(await cliente().crearCompra('carpeta', '{"version":1}'), 'nuevo');
+    const cuerpo = String(peticiones[0].cuerpo);
+    assert.ok(cuerpo.includes('"compra.json"') && cuerpo.includes('"carpeta"') && cuerpo.includes('{"version":1}'));
+  });
+});

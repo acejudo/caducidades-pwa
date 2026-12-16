@@ -87,6 +87,14 @@ export const PLAZO_DIAS_MAX = 1095;
 export const PLAZOS_MAX_BYTES = 512 * 1024;
 export const DRIVE_PLAZOS = 'plazos.json';
 
+// Lista de la compra (shopping-list): máximo guardado (bajas incluidas), tamaño del archivo
+// de Drive y longitudes.
+export const COMPRA_MAX = 500;
+export const COMPRA_MAX_BYTES = 256 * 1024;
+export const COMPRA_NOMBRE_MAX = 100;
+export const COMPRA_CANTIDAD_MAX = 20;
+export const DRIVE_COMPRA = 'compra.json';
+
 // API de Claude (claude-client). La única dirección a la que se envía la clave.
 export const CLAUDE_URL = 'https://api.anthropic.com/v1/messages';
 export const CLAUDE_VERSION = '2026-10-21';

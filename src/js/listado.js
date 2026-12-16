@@ -14,6 +14,7 @@ import { formatearFechaCorta, formatearCantidad } from './formato.js';
 import { pintarFoto } from './fotos-reales.js';
 import { ICONOS } from './iconos.js';
 import { activarDeslizar } from './deslizar.js';
+import { crearPestanasInicio, crearAccesoAjustes } from './pestanas-inicio.js';
 import { confirmar as confirmarDialogo } from './dialogo.js';
 import { el, icono, vaciar } from './utils.js';
 
@@ -127,7 +128,10 @@ export function crearPantallaListado({
   // Aviso breve tras eliminar y retraso del indicador de carga (ui-feedback).
   avisar = mostrarAviso,
   retrasoCarga,
+  // Número de productos por comprar para la pestaña «Compra · N» (lista-compra).
+  contarPendientes,
 } = {}) {
+  const pestanasInicio = crearPestanasInicio({ actual: 'caducidades', contarPendientes });
   // Cada filtro muestra su número de productos: "Caducados · 3".
   const contadores = {};
   const pestanas = FILTROS.map(({ clave, texto }) => el('button', {
@@ -165,6 +169,7 @@ export function crearPantallaListado({
     },
   });
   const elemento = el('section', { class: 'listado' },
+    pestanasInicio.elemento,
     zonaBusqueda,
     barraFiltros,
     sincronizador && crearAvisoSincronizacion({ sincronizador }).elemento,
@@ -175,8 +180,7 @@ export function crearPantallaListado({
       icono(ICONOS.mas), el('span', { class: 'fab__texto', text: 'Añadir' })),
   );
   // Acceso a Ajustes en la cabecera, detrás del estado de sincronización (app-navigation).
-  const accionCabecera = el('a', { href: '#/ajustes', class: 'cabecera__accion', 'aria-label': 'Ajustes' },
-    icono(ICONOS.ajustes));
+  const accionCabecera = crearAccesoAjustes();
 
   let productos = [];
   let estado = 'cargando'; // 'cargando' | 'listo' | 'error'
@@ -302,5 +306,5 @@ export function crearPantallaListado({
   }, { signal: escucha.signal });
 
   marcarPestanas();
-  return { elemento, cargado: cargar(), accionCabecera };
+  return { elemento, cargado: Promise.all([cargar(), pestanasInicio.cargado]).then(() => {}), accionCabecera };
 }

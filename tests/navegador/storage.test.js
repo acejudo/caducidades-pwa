@@ -67,9 +67,10 @@ prueba('tras la primera operación existe el almacén productos', async () => {
   storage.usarBaseDeDatos(BD_PRUEBAS); // suelta la conexión de storage.js
   const bd = await abrirDirecto();
   try {
-    igual(bd.version, 3, 'versión');
+    igual(bd.version, 4, 'versión');
     verdadero(bd.objectStoreNames.contains('productos'), 'falta el almacén productos');
     verdadero(bd.objectStoreNames.contains('fotos'), 'falta el almacén fotos');
+    verdadero(bd.objectStoreNames.contains('compra'), 'falta el almacén compra');
   } finally {
     bd.close();
   }
@@ -593,4 +594,111 @@ prueba('Uno no válido', async () => {
   await llenarDirecto(1999);
   await rechaza(storage.crearProductos([{ ...MINIMO }, { ...MINIMO }]), storage.ErrorLimiteProductos);
   igual(await contarDirecto(), 1999);
+});
+
+// ---------- Lista de la compra (lista-compra) ----------
+
+const compra = await import('../../src/js/compra.js').catch(() => ({}));
+const ANA = Object.freeze({ email: 'ana@example.com' });
+const articulo = (nombre, cambios = {}) => ({ ...compra.nuevoArticulo({ nombre }, ANA), ...cambios });
+
+prueba('Lista conservada', async () => {
+  await storage.guardarArticulo(articulo('Leche'));
+  storage.usarBaseDeDatos(BD_PRUEBAS); // como cerrar y volver a abrir la app
+  const lista = await storage.listarCompra();
+  igualProfundo(lista.map((a) => a.nombre), ['Leche']);
+  igual(lista[0].comprado, null);
+});
+
+prueba('Aviso al cambiar la lista', async () => {
+  const { avisos, dejar } = escucharCambios();
+  try {
+    const leche = articulo('Leche');
+    await storage.guardarArticulo(leche);
+    igual(avisos.length, 1, 'alta');
+    await storage.guardarArticulo(compra.comprar(leche));
+    igual(avisos.length, 2, 'compra');
+    await storage.borrarArticulos([leche.id]);
+    igual(avisos.length, 3, 'baja');
+    igualProfundo(await storage.listarCompra(), []);
+    igual((await storage.listarTodaLaCompra())[0].eliminado, true, 'queda como baja');
+    await storage.borrarArticulos([leche.id]);
+    igual(avisos.length, 3, 'borrar lo ya borrado no avisa');
+  } finally {
+    dejar();
+  }
+});
+
+prueba('guardarArticulo rechaza un artículo no válido', async () => {
+  await rechaza(storage.guardarArticulo({ ...articulo('Leche'), nombre: '' }), ErrorValidacion);
+  await rechaza(storage.guardarArticulo({ ...articulo('Leche'), id: 'x' }), ErrorValidacion);
+  igualProfundo(await storage.listarTodaLaCompra(), []);
+});
+
+prueba('Vaciar es una sola escritura', async () => {
+  const comprados = ['Pan', 'Café', 'Sal'].map((n) => compra.comprar(articulo(n)));
+  const pendiente = articulo('Leche');
+  for (const a of [...comprados, pendiente]) await storage.guardarArticulo(a);
+  const { avisos, dejar } = escucharCambios();
+  try {
+    await storage.borrarArticulos(comprados.map((a) => a.id));
+    igual(avisos.length, 1);
+    igualProfundo((await storage.listarCompra()).map((a) => a.nombre), ['Leche']);
+    igual((await storage.listarTodaLaCompra()).filter((a) => a.eliminado).length, 3);
+  } finally {
+    dejar();
+  }
+});
+
+prueba('Guardado de la sincronización (compra)', async () => {
+  const leche = articulo('Leche');
+  await storage.guardarArticulo(leche);
+  const { avisos, dejar } = escucharCambios();
+  try {
+    await storage.guardarCompraSincronizada([
+      { ...leche, cantidad: '3', actualizado: '2099-01-01T00:00:00.000Z' }, articulo('Huevos'),
+    ]);
+    igual(avisos.length, 0);
+    const lista = await storage.listarCompra();
+    igual(lista.length, 2);
+    igual(lista.find((a) => a.id === leche.id).cantidad, '3');
+    await storage.guardarCompraSincronizada([{ ...leche, cantidad: '9', actualizado: '2020-01-01T00:00:00.000Z' }]);
+    igual((await storage.listarCompra()).find((a) => a.id === leche.id).cantidad, '3', 'lo antiguo no pisa');
+    await storage.borrarArticulos([leche.id]);
+    await storage.guardarCompraSincronizada([], [leche.id]);
+    igual((await storage.listarTodaLaCompra()).length, 1, 'la baja purgada se quita');
+  } finally {
+    dejar();
+  }
+});
+
+prueba('Alta por encima del máximo (compra)', async () => {
+  const muchos = Array.from({ length: 499 }, (_, i) => articulo(`n${i}`, { eliminado: i < 5 }));
+  await storage.guardarCompraSincronizada(muchos);
+  await storage.guardarArticulo(articulo('Leche'));
+  await rechaza(storage.guardarArticulo(articulo('Huevos')), storage.ErrorLimiteCompra);
+  // Cambiar uno que ya está sí se puede.
+  await storage.guardarArticulo(compra.comprar(muchos[10]));
+  igual((await storage.listarTodaLaCompra()).length, 500);
+});
+
+prueba('Migrar desde la versión 3', async () => {
+  storage.usarBaseDeDatos(BD_PRUEBAS);
+  await new Promise((resolver, rechazar) => {
+    const peticion = indexedDB.open(BD_PRUEBAS, 3);
+    peticion.onupgradeneeded = () => {
+      peticion.result.createObjectStore('productos', { keyPath: 'id' }).put({ ...remoto('v3-leche'), nombre: 'Leche' });
+      peticion.result.createObjectStore('fotos', { keyPath: 'nombre' })
+        .put({ nombre: FOTO, blob: new Blob(['x'], { type: 'image/webp' }), subida: true, creada: '2026-11-10T10:00:00.000Z' });
+      peticion.result.createObjectStore('plazos', { keyPath: 'id' })
+        .put({ ...TOFU, id: 'tofu|Nevera', eliminado: false, actualizado: '2026-11-10T10:00:00.000Z' });
+    };
+    peticion.onsuccess = () => { peticion.result.close(); resolver(); };
+    peticion.onerror = () => rechazar(peticion.error);
+  });
+  igualProfundo((await storage.listarProductos()).map((p) => p.nombre), ['Leche']);
+  verdadero(await storage.obtenerFoto(FOTO), 'conserva la foto');
+  igual((await storage.listarPlazos()).length, 1, 'conserva el plazo');
+  await storage.guardarArticulo(articulo('Pan'));
+  igual((await storage.listarCompra()).length, 1);
 });

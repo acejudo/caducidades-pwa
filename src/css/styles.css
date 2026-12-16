@@ -76,6 +76,9 @@ ol {
   --color-fondo-input: #F9FAFB;
   /* Detrás de las fotos: más oscuro que #F9FAFB para que se vean los objetos blancos */
   --color-fondo-foto: #F3F4F6;
+  /* Texto gris sobre --color-fondo-foto (la pestaña no activa del inicio): unos 7:1, donde
+     --color-texto-secundario se queda en 4,4:1 */
+  --color-texto-sobre-gris: #4B5563;
   --color-primario-suave: #EFF6FF;
   --color-sobre-primario: #FFFFFF;
 
@@ -2216,4 +2219,217 @@ button.detalle__foto:focus-visible {
   .aviso-sincronizacion:hover {
     filter: brightness(0.96);
   }
+}
+
+/* ---------- Lista de la compra (shopping-list) ---------- */
+
+.compra__form {
+  display: flex;
+  gap: var(--espacio-2);
+  margin-bottom: var(--espacio-4);
+}
+
+.compra__nombre,
+.compra__cantidad {
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 var(--espacio-3);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-md);
+  background: var(--color-fondo-input);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+.compra__nombre {
+  flex: 1;
+}
+
+.compra__cantidad {
+  flex: none;
+  width: 92px;
+}
+
+.compra__nombre::placeholder,
+.compra__cantidad::placeholder {
+  color: var(--color-texto-secundario);
+}
+
+.compra__nombre:focus-visible,
+.compra__cantidad:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 1px;
+}
+
+.compra__anadir {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: var(--radio-md);
+  background: var(--color-primario);
+  color: var(--color-sobre-primario);
+}
+
+.compra__anadir svg {
+  width: 24px;
+  height: 24px;
+}
+
+.compra__anadir:focus-visible,
+.compra__vaciar:focus-visible,
+.articulo:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+.compra__aviso {
+  margin-bottom: var(--espacio-3);
+  font-size: var(--texto-fecha);
+  color: var(--color-urgencia-rojo-texto);
+}
+
+.compra__seccion + .compra__seccion {
+  margin-top: var(--espacio-5);
+}
+
+.compra__seccion-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+}
+
+.compra__seccion-cabecera .compra__seccion-titulo {
+  margin-bottom: var(--espacio-2);
+}
+
+.compra__vaciar {
+  min-height: var(--tactil-min);
+  margin: calc(-1 * var(--espacio-2)) 0 0;
+  padding: 0 var(--espacio-1);
+  border: 0;
+  background: transparent;
+  color: var(--color-primario);
+  font: inherit;
+  font-size: var(--texto-fecha);
+  font-weight: var(--peso-semi);
+}
+
+/* Fila: casilla, nombre y quién lo añadió, y la cantidad a la derecha. Anula el aspecto
+   de .tarjeta (la usa deslizar.js), como la fila del Listado. */
+.tarjeta.articulo {
+  width: 100%;
+  min-height: 56px;
+  padding: var(--espacio-2) var(--espacio-4);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.articulo:active {
+  background: var(--color-fondo-input);
+}
+
+.articulo__casilla {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--color-texto-secundario);
+  border-radius: 6px;
+  color: var(--color-sobre-primario);
+}
+
+.articulo--comprado .articulo__casilla {
+  border-color: var(--color-primario);
+  background: var(--color-primario);
+}
+
+.articulo__casilla svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+
+.articulo__cuerpo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.articulo__nombre {
+  overflow: hidden;
+  font-size: var(--texto-producto);
+  font-weight: var(--peso-semi);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.articulo--comprado .articulo__nombre {
+  font-weight: var(--peso-medio);
+  color: var(--color-texto-secundario);
+  text-decoration: line-through;
+}
+
+.articulo__autor {
+  font-size: var(--texto-secundario);
+  color: var(--color-texto-secundario);
+}
+
+.articulo__cantidad {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  font-size: var(--texto-fecha);
+  color: var(--color-texto-secundario);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Pestañas del inicio: Caducidades | Compra (app-navigation) ---------- */
+
+/* Control segmentado compacto: la pestaña actual, en blanco sobre el fondo gris. */
+.pestanas-inicio {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  margin-bottom: var(--espacio-3);
+  padding: 2px;
+  border-radius: var(--radio-md);
+  background: var(--color-fondo-foto);
+}
+
+.pestanas-inicio__pestana {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tactil-min);
+  border-radius: calc(var(--radio-md) - 2px);
+  color: var(--color-texto-sobre-gris);
+  font-size: var(--texto-fecha);
+  font-weight: var(--peso-semi);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.pestanas-inicio__pestana[aria-current="page"] {
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  box-shadow: var(--sombra-suave);
+}
+
+.pestanas-inicio__pestana:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
 }

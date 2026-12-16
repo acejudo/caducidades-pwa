@@ -4,7 +4,7 @@
 
 import {
   DRIVE_ARCHIVO, DRIVE_CARPETA, DRIVE_CARPETA_FOTOS, FOTO_MAX_BYTES, TIPOS_FOTO_REAL, ARCHIVO_MAX_BYTES,
-  FOTOS_LISTADO_MAX, DRIVE_PLAZOS,
+  FOTOS_LISTADO_MAX, DRIVE_PLAZOS, DRIVE_COMPRA,
 } from './constantes.js';
 import { leerHasta } from './lectura.js';
 
@@ -126,6 +126,26 @@ export function crearClienteDrive({ token, fetch = globalThis.fetch.bind(globalT
     return id;
   }
 
+  // Archivos `nombre` de la carpeta de la lista (plazos.json, compra.json), el más antiguo
+  // primero, con su dueño para comprobarlo.
+  async function buscarEnCarpeta(nombre, carpetaId) {
+    const q = `name = '${nombre}' and ${literal(carpetaId)} in parents and trashed = false and mimeType != '${TIPO_CARPETA}'`;
+    const fields = 'files(id,ownedByMe,owners(emailAddress))';
+    const { files = [] } = await pedirJson(url(API, { q, orderBy: 'createdTime', fields }));
+    return files;
+  }
+
+  async function crearEnCarpeta(nombre, carpetaId, texto) {
+    const metadatos = { name: nombre, mimeType: 'application/json', parents: [carpetaId] };
+    const { tipoContenido, cuerpo } = multipart(metadatos, 'application/json', texto);
+    const { id } = await pedirJson(url(SUBIDA, { uploadType: 'multipart', fields: 'id' }), {
+      method: 'POST',
+      headers: { 'Content-Type': tipoContenido },
+      body: cuerpo,
+    });
+    return id;
+  }
+
   return {
     // Archivos caducidades.json propios o compartidos con la cuenta, el más antiguo primero,
     // con su dueño: el sincronizador solo acepta los de cuentas autorizadas.
@@ -179,23 +199,12 @@ export function crearClienteDrive({ token, fetch = globalThis.fetch.bind(globalT
     },
 
     // Archivos plazos.json de la carpeta de la lista, el más antiguo primero, con su dueño.
-    async buscarPlazos(carpetaId) {
-      const q = `name = '${DRIVE_PLAZOS}' and ${literal(carpetaId)} in parents and trashed = false and mimeType != '${TIPO_CARPETA}'`;
-      const fields = 'files(id,ownedByMe,owners(emailAddress))';
-      const { files = [] } = await pedirJson(url(API, { q, orderBy: 'createdTime', fields }));
-      return files;
-    },
+    buscarPlazos: (carpetaId) => buscarEnCarpeta(DRIVE_PLAZOS, carpetaId),
+    crearPlazos: (carpetaId, texto) => crearEnCarpeta(DRIVE_PLAZOS, carpetaId, texto),
 
-    async crearPlazos(carpetaId, texto) {
-      const metadatos = { name: DRIVE_PLAZOS, mimeType: 'application/json', parents: [carpetaId] };
-      const { tipoContenido, cuerpo } = multipart(metadatos, 'application/json', texto);
-      const { id } = await pedirJson(url(SUBIDA, { uploadType: 'multipart', fields: 'id' }), {
-        method: 'POST',
-        headers: { 'Content-Type': tipoContenido },
-        body: cuerpo,
-      });
-      return id;
-    },
+    // Lo mismo con compra.json (lista-compra).
+    buscarCompra: (carpetaId) => buscarEnCarpeta(DRIVE_COMPRA, carpetaId),
+    crearCompra: (carpetaId, texto) => crearEnCarpeta(DRIVE_COMPRA, carpetaId, texto),
 
     // Subcarpeta "fotos" (la más antigua) dentro de `carpetaId`, o null.
     async buscarCarpetaFotos(carpetaId) {

@@ -4,9 +4,10 @@
 
 import { normalizarProducto, validarProducto, esNombreFotoReal, esIdProducto } from './productos.js';
 import {
-  PRODUCTOS_MAX, MARGEN_FUTURO_MS, ARCHIVO_MAX_BYTES, PLAZOS_MAX, PLAZOS_MAX_BYTES,
+  PRODUCTOS_MAX, MARGEN_FUTURO_MS, ARCHIVO_MAX_BYTES, PLAZOS_MAX, PLAZOS_MAX_BYTES, COMPRA_MAX, COMPRA_MAX_BYTES,
 } from './constantes.js';
 import { idPlazo, validarPlazo } from './aprendidos.js';
+import { articuloDelArchivo } from './compra.js';
 import { buscarFoto } from './fotos.js';
 
 export const VERSION_ARCHIVO = 1;
@@ -275,5 +276,47 @@ export function prepararPlazos(plazos, ahora = new Date()) {
   const ordenados = [...plazos].sort((a, b) => porNombre(a.id, b.id));
   const texto = JSON.stringify({ version: VERSION_ARCHIVO, ultimaActualizacion: ahora.toISOString(), plazos: ordenados });
   if (new TextEncoder().encode(texto).byteLength > PLAZOS_MAX_BYTES) throw new ErrorPlazosLlenos();
+  return texto;
+}
+
+// ---------- Lista de la compra (lista-compra, design.md §3) ----------
+
+export class ErrorCompraNoValida extends Error {
+  constructor(causa) {
+    super('El archivo de la compra de Drive no es válido');
+    this.name = 'ErrorCompraNoValida';
+    this.causa = causa;
+  }
+}
+
+// La compra que se iba a guardar y subir supera COMPRA_MAX o COMPRA_MAX_BYTES.
+export class ErrorCompraLlena extends Error {
+  constructor() {
+    super('La lista de la compra está llena');
+    this.name = 'ErrorCompraLlena';
+  }
+}
+
+// Texto de compra.json → { compra, corregidos }. Lanza ErrorCompraNoValida.
+export function leerCompra(texto, ahora = new Date()) {
+  let archivo;
+  try {
+    archivo = JSON.parse(texto);
+  } catch (causa) {
+    throw new ErrorCompraNoValida(causa);
+  }
+  if (archivo?.version !== VERSION_ARCHIVO || !Array.isArray(archivo.compra) || archivo.compra.length > COMPRA_MAX) {
+    throw new ErrorCompraNoValida();
+  }
+  const leidos = archivo.compra.map((datos) => articuloDelArchivo(datos, ahora)).filter(Boolean);
+  return { compra: leidos.map((l) => l.articulo), corregidos: leidos.filter((l) => l.corregido).length };
+}
+
+// Texto del archivo, sin sangría y con los mismos límites que al leerlo. Lanza ErrorCompraLlena.
+export function prepararCompra(compra, ahora = new Date()) {
+  if (compra.length > COMPRA_MAX) throw new ErrorCompraLlena();
+  const ordenada = [...compra].sort((a, b) => porNombre(a.id, b.id));
+  const texto = JSON.stringify({ version: VERSION_ARCHIVO, ultimaActualizacion: ahora.toISOString(), compra: ordenada });
+  if (new TextEncoder().encode(texto).byteLength > COMPRA_MAX_BYTES) throw new ErrorCompraLlena();
   return texto;
 }
