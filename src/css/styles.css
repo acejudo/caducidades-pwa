@@ -702,6 +702,13 @@ body {
   color: var(--color-texto-secundario);
 }
 
+/* Mantener pulsado selecciona: sin el menú del enlace (iOS) ni selección de texto. */
+a.fila-producto {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 /* Modo selección: la fila entera es una casilla. */
 button.fila-producto {
   width: 100%;

@@ -49,7 +49,15 @@ Al marcar se actualizan `aria-checked` y la casilla de las filas afectadas, el t
 
 `profundidad` no cambia en la capa, porque no es otra pantalla, y `volver()` sigue funcionando igual. El Listado recibe `abrirCapa` como dependencia. Alternativas descartadas: una ruta `#/listado/seleccion`, que permitiría abrir el modo con un enlace y repintaría la pantalla perdiendo la búsqueda; o ignorar Atrás, que sacaría al usuario de la app a mitad de la limpieza.
 
-### 7. Estrategia de pruebas
+### 7. Mantener pulsado
+`src/js/pulsacion.js` exporta `activarPulsacionLarga(contenedor, { selector, alPulsar })`, por delegación como `deslizar.js`. Es una segunda entrada: el botón «Seleccionar» se mantiene porque se ve y funciona con teclado.
+- Espera 500 ms desde `pointerdown`, solo con dedo o lápiz. Moverse más del umbral de `deslizar.js`, levantar el dedo o `pointercancel` (el navegador desplaza la lista) la anulan.
+- Android avisa de la pulsación larga con `contextmenu`: con el dedo puesto se cancela, para que no salga el menú del enlace, y se entra en el modo en ese momento. El botón derecho del ratón no cambia. En iOS, que no lo emite, lo evita `-webkit-touch-callout: none`. El enlace lleva `draggable="false"`.
+- El clic que pueda llegar al levantar el dedo se descarta hasta el siguiente toque.
+- Entrar repinta la lista con el dedo puesto: `deslizador.cerrar()` olvida también el gesto a medias.
+- Las cabeceras crecen al entrar; se compensa desplazando la página lo que se haya movido la fila. El foco va a la fila marcada.
+
+### 8. Estrategia de pruebas
 - **Node:** `seleccion.js`, `seleccion.js` en `SHELL_FILES`.
 - **Navegador:** `eliminarProductos` con IndexedDB real; el modo selección con `abrirCapa`, `confirmar`, `eliminarVarios` y `avisar` sustituidos; foco y medidas a 360 px con los estilos cargados; `abrirCapa` con el historial real dentro de un `iframe` del mismo origen creado por la prueba, para no mover el historial de la página de pruebas.
 - **Captura:** recorrido a 360 y 390 px con `captura-app.mjs`.

@@ -1541,3 +1541,114 @@ prueba('Eliminar un solo seleccionado', async () => {
   await esperarA(() => avisosSeleccion.length > 0);
   igualProfundo(avisosSeleccion, ['Producto eliminado']);
 });
+
+// ---------- Mantener pulsado para seleccionar (eliminar-varios) ----------
+
+const PULSACION = 650; // algo más que la espera de pulsacion.js
+
+function bajarDedo(fila, tipo = 'touch') {
+  const caja = fila.getBoundingClientRect();
+  const punto = { clientX: caja.left + 60, clientY: caja.top + 20 };
+  const enviar = (nodo, evento, dx = 0, dy = 0) => nodo.dispatchEvent(new PointerEvent(evento, {
+    bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: tipo,
+    clientX: punto.clientX + dx, clientY: punto.clientY + dy,
+  }));
+  enviar(fila, 'pointerdown');
+  return enviar;
+}
+
+// Clic como el del navegador al levantar el dedo (detail 1), no el de teclado.
+const clicReal = (nodo) => nodo.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+
+prueba('Mantener pulsado un producto', async () => {
+  await crearVarios({ Yogur: -1, Leche: 3, Queso: 20 });
+  const raiz = await montarSeleccion();
+  const enviar = bajarDedo(tarjetaDe(raiz, 'Leche'));
+  await esperar(PULSACION);
+  igual(casillas(raiz).length, 3, 'todas las filas muestran su casilla');
+  igualProfundo(marcados(raiz), ['Leche']);
+  igual(botonEliminarVarios(raiz).textContent.trim(), 'Eliminar (1)');
+  igual(document.activeElement, casillaDe(raiz, 'Leche'));
+  igual(capasAbiertas.length, 1, 'Atrás sale del modo');
+  // Levantar el dedo no desmarca; el toque siguiente sí cuenta.
+  enviar(casillaDe(raiz, 'Leche'), 'pointerup');
+  clicReal(casillaDe(raiz, 'Leche'));
+  igualProfundo(marcados(raiz), ['Leche']);
+  bajarDedo(casillaDe(raiz, 'Queso'))(casillaDe(raiz, 'Queso'), 'pointerup');
+  clicReal(casillaDe(raiz, 'Queso'));
+  igualProfundo(marcados(raiz), ['Leche', 'Queso']);
+});
+
+prueba('Toque corto', async () => {
+  await crearVarios({ Leche: 3 });
+  const raiz = await montarSeleccion();
+  const fila = tarjetaDe(raiz, 'Leche');
+  const enviar = bajarDedo(fila);
+  await esperar(100);
+  enviar(fila, 'pointerup');
+  igual(clicCancelado(fila), false, 'abre el Detalle');
+  await esperar(PULSACION);
+  igual(casillas(raiz).length, 0);
+});
+
+prueba('Mover el dedo antes de tiempo', async () => {
+  await crearVarios({ Leche: 3 });
+  const raiz = await montarSeleccion();
+  for (const [dx, dy] of [[-30, 0], [0, 30]]) {
+    const fila = tarjetaDe(raiz, 'Leche');
+    const enviar = bajarDedo(fila);
+    enviar(fila, 'pointermove', dx, dy);
+    await esperar(PULSACION);
+    igual(casillas(raiz).length, 0, `con ${dx}, ${dy}`);
+    enviar(fila, 'pointerup', dx, dy);
+  }
+});
+
+prueba('el desplazamiento del navegador cancela la pulsación', async () => {
+  await crearVarios({ Leche: 3 });
+  const raiz = await montarSeleccion();
+  const fila = tarjetaDe(raiz, 'Leche');
+  bajarDedo(fila)(fila, 'pointercancel');
+  await esperar(PULSACION);
+  igual(casillas(raiz).length, 0);
+});
+
+prueba('Sin menú del navegador', async () => {
+  await crearVarios({ Leche: 3 });
+  const raiz = await montarSeleccion();
+  const fila = tarjetaDe(raiz, 'Leche');
+  const menu = (nodo) => {
+    const evento = new PointerEvent('contextmenu', { bubbles: true, cancelable: true });
+    nodo.dispatchEvent(evento);
+    return evento.defaultPrevented;
+  };
+  igual(fila.getAttribute('draggable'), 'false', 'el enlace no se arrastra');
+  igual(menu(fila), false, 'el botón derecho del ratón sigue igual');
+  bajarDedo(fila);
+  igual(menu(fila), true, 'con el dedo no se abre el menú del enlace');
+  igualProfundo(marcados(raiz), ['Leche'], 'y entra en el modo sin esperar más');
+});
+
+prueba('Mantener pulsado con el ratón no selecciona', async () => {
+  await crearVarios({ Leche: 3 });
+  const raiz = await montarSeleccion();
+  bajarDedo(tarjetaDe(raiz, 'Leche'), 'mouse');
+  await esperar(PULSACION);
+  igual(casillas(raiz).length, 0);
+});
+
+prueba('La fila pulsada no se mueve', async () => {
+  await crearVarios(Object.fromEntries(Array.from({ length: 24 }, (_, n) => [`Producto ${n}`, n * 2 - 10])));
+  const raiz = await montarSeleccion();
+  try {
+    const fila = tarjetaDe(raiz, 'Producto 12');
+    window.scrollBy(0, fila.getBoundingClientRect().top - 200);
+    const antes = fila.getBoundingClientRect().top;
+    bajarDedo(fila);
+    await esperar(PULSACION);
+    const despues = casillaDe(raiz, 'Producto 12').getBoundingClientRect().top;
+    verdadero(Math.abs(despues - antes) <= 1, `estaba en ${antes} y pasa a ${despues}`);
+  } finally {
+    window.scrollTo(0, 0);
+  }
+});

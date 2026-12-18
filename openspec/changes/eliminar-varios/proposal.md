@@ -7,6 +7,7 @@ Para limpiar la lista hay que eliminar los productos uno a uno: deslizar la fila
 ## What Changes
 
 - Botón «Seleccionar» junto al buscador del Listado, que activa el **modo selección**.
+- Mantener pulsado un producto también lo activa, con ese producto ya marcado.
 - En ese modo cada fila es una casilla: tocarla la marca o la desmarca, sin abrir el Detalle. Deslizar y «Añadir» no están disponibles.
 - Cada sección tiene «Todos» para marcar sus productos visibles, o «Ninguno» si ya lo están.
 - La búsqueda y los filtros siguen funcionando. Lo que deja de verse se desmarca: nunca se elimina nada que no esté a la vista.
@@ -31,6 +32,6 @@ Ninguna.
 
 ## Impact
 
-- Código: `src/js/listado.js`, `src/js/storage.js`, `src/js/router.js`, `src/css/styles.css` y un módulo puro nuevo, `src/js/seleccion.js` (también en `SHELL_FILES` de `src/sw.js`).
+- Código: `src/js/listado.js`, `src/js/storage.js`, `src/js/router.js`, `src/css/styles.css` y dos módulos nuevos, `src/js/seleccion.js` (puro) y `src/js/pulsacion.js` (también en `SHELL_FILES` de `src/sw.js`).
 - Datos: sin cambios en el modelo, en IndexedDB ni en los archivos de Drive. Las bajas se sincronizan como las individuales.
 - Documentación: `docs/SPEC.md` §5.1 y `docs/DESIGN.md` §5.1.

@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Modo selección
-Listado SHALL tener un botón "Seleccionar" junto al buscador que activa el modo selección. En él cada fila MUST mostrar una casilla, y tocarla la marca o la desmarca. Al entrar no hay nada marcado. "Cancelar" MUST salir del modo sin eliminar nada. Sin productos guardados, "Seleccionar" no se muestra. La selección no se conserva al salir del modo ni de la pantalla.
+Listado SHALL tener un botón "Seleccionar" junto al buscador que activa el modo selección. En él cada fila MUST mostrar una casilla, y tocarla la marca o la desmarca. Al entrar con él no hay nada marcado. "Cancelar" MUST salir del modo sin eliminar nada. Sin productos guardados, "Seleccionar" no se muestra. La selección no se conserva al salir del modo ni de la pantalla.
 
 #### Scenario: Entrar en el modo selección
 - **WHEN** el usuario pulsa "Seleccionar"
@@ -20,6 +20,29 @@ Listado SHALL tener un botón "Seleccionar" junto al buscador que activa el modo
 #### Scenario: Listado vacío sin Seleccionar
 - **WHEN** no hay productos guardados
 - **THEN** no se ve "Seleccionar"
+
+### Requirement: Mantener pulsado para seleccionar
+Mantener el dedo sobre un producto alrededor de medio segundo, sin moverlo, SHALL activar el modo selección con ese producto marcado. Levantar el dedo MUST NOT desmarcarlo ni abrir el Detalle, y MUST NOT aparecer el menú del navegador para enlaces. Un toque corto, deslizar o desplazar la lista MUST seguir funcionando igual. La fila pulsada MUST quedarse donde estaba.
+
+#### Scenario: Mantener pulsado un producto
+- **WHEN** el usuario mantiene el dedo sobre "Leche" y después lo levanta
+- **THEN** todas las filas muestran su casilla, solo "Leche" está marcada y la barra dice "Eliminar (1)"
+
+#### Scenario: Toque corto
+- **WHEN** el usuario toca "Leche" y levanta el dedo enseguida
+- **THEN** se abre su Detalle y no se activa el modo selección
+
+#### Scenario: Mover el dedo antes de tiempo
+- **WHEN** el usuario pone el dedo sobre "Leche" y lo mueve para deslizar la fila o desplazar la lista
+- **THEN** no se activa el modo selección
+
+#### Scenario: Sin menú del navegador
+- **WHEN** el usuario mantiene el dedo sobre un producto
+- **THEN** no se abre el menú del enlace
+
+#### Scenario: La fila pulsada no se mueve
+- **WHEN** la lista está desplazada y el usuario mantiene pulsado un producto
+- **THEN** su fila sigue en el mismo sitio de la pantalla al aparecer las casillas
 
 ### Requirement: Marcar una sección entera
 En el modo selección, la cabecera de cada sección SHALL tener un botón "Todos" que marca todos sus productos visibles. Si ya están todos marcados, el botón MUST decir "Ninguno" y desmarcarlos. No afecta a las demás secciones.

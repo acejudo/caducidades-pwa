@@ -122,5 +122,11 @@ export function activarDeslizar(contenedor) {
     clicACancelar = null;
   }, true);
 
-  return { cerrar: () => cerrar() };
+  // Olvida también un gesto a medias: la lista puede repintarse con el dedo puesto.
+  return {
+    cerrar: () => {
+      gesto = null;
+      cerrar();
+    },
+  };
 }

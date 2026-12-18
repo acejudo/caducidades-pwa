@@ -134,7 +134,7 @@ No se publicará en ninguna tienda de aplicaciones.
 - Botón flotante “Añadir” (icono + y texto), que abre un menú: “Producto” (Nuevo producto) o “Desde ticket” (Leer ticket); la lista deja hueco al final para que no tape la última fila
 - Al pulsar un producto → va a Detalle
 - Deslizar (swipe) → opción de eliminar
-- **Modo selección**, con el botón “Seleccionar” junto al buscador, para eliminar varios productos a la vez:
+- **Modo selección**, con el botón “Seleccionar” junto al buscador o manteniendo pulsado un producto (que queda marcado), para eliminar varios productos a la vez:
   - Cada fila es una casilla; tocarla la marca o la desmarca. Sin deslizar, sin Detalle y sin “Añadir”
   - Cada sección tiene “Todos” (o “Ninguno”, si ya están todos marcados)
   - Se puede buscar y filtrar; lo que deja de verse se desmarca

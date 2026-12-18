@@ -14,6 +14,7 @@ import { formatearFechaCorta, formatearCantidad } from './formato.js';
 import { pintarFoto } from './fotos-reales.js';
 import { ICONOS } from './iconos.js';
 import { activarDeslizar } from './deslizar.js';
+import { activarPulsacionLarga } from './pulsacion.js';
 import { crearPestanasInicio, crearAccesoAjustes } from './pestanas-inicio.js';
 import { confirmar as confirmarDialogo } from './dialogo.js';
 import { alternar, alternarGrupo, grupoCompleto, soloVisibles } from './seleccion.js';
@@ -104,6 +105,8 @@ function fila(producto, hoy, alEliminar, obtenerFoto) {
       href: `#/producto/${encodeURIComponent(producto.id)}`,
       // `tarjeta` es lo que mueve deslizar.js; el aspecto es el de `fila-producto`.
       class: 'tarjeta fila-producto',
+      'data-id': producto.id,
+      draggable: 'false', // mantener pulsado selecciona, no arrastra el enlace
     }, datosDeFila(producto, hoy, obtenerFoto))));
 }
 
@@ -225,6 +228,7 @@ export function crearPantallaListado({
   let productos = [];
   let estado = 'cargando'; // 'cargando' | 'listo' | 'error'
   const deslizador = activarDeslizar(contenido);
+  activarPulsacionLarga(contenido, { selector: 'a.fila-producto', alPulsar: entrarPulsando });
 
   // ---------- Modo selección (product-list, "Modo selección") ----------
 
@@ -235,14 +239,24 @@ export function crearPantallaListado({
   let filasSeleccion = new Map(); // id → casilla
   let gruposSeleccion = []; // { ids, titulo, boton } de cada sección
 
-  function entrarEnSeleccion() {
+  // Con el botón Seleccionar, sin nada marcado; al mantener pulsado, con ese producto.
+  function entrarEnSeleccion(idMarcado = null) {
     deslizador.cerrar();
     aviso.hidden = true;
     seleccionando = true;
-    seleccion = new Set();
+    seleccion = new Set(idMarcado === null ? [] : [idMarcado]);
     cerrarCapa = abrirCapa(salirDeSeleccion);
     pintar();
-    botonCancelar.focus({ preventScroll: true });
+    (filasSeleccion.get(idMarcado) ?? botonCancelar).focus({ preventScroll: true });
+  }
+
+  // Al entrar crecen las cabeceras de sección: la fila se deja bajo el dedo.
+  function entrarPulsando(enlace) {
+    const { id } = enlace.dataset;
+    const antes = enlace.getBoundingClientRect().top;
+    entrarEnSeleccion(id);
+    const casilla = filasSeleccion.get(id);
+    if (casilla) window.scrollBy(0, casilla.getBoundingClientRect().top - antes);
   }
 
   // Con Cancelar, con Atrás o al terminar de eliminar.

@@ -33,7 +33,13 @@
 - [x] 6.1 `npm test` y `npm run test:navegador` en verde.
 - [x] 6.2 Capturas con `captura-app.mjs` a 360 y 390 px: listado normal con «Seleccionar», modo sin marcar, con una sección marcada y la confirmación. Verificar que no hay cortes ni errores de consola o de CSP.
 - [x] 6.3 Repasar el diff con la regla «Nada de pistas en lo que se publica» de `CLAUDE.md` antes del *commit*.
-- [ ] 6.4 Manual (usuario, móvil instalado): limpiar los caducados con «Todos», salir del modo con Atrás y con «Cancelar», buscar con productos marcados y comprobar que las bajas se sincronizan.
+- [ ] 6.4 Manual (usuario, móvil instalado): limpiar los caducados con «Todos», entrar manteniendo pulsado un producto (sin que salga el menú del navegador), salir del modo con Atrás y con «Cancelar», buscar con productos marcados y comprobar que las bajas se sincronizan.
+
+## 7. Mantener pulsado (navegador)
+
+- [x] 7.1 Rojo: en `tests/navegador/listado.test.js`, "Mantener pulsado un producto", "Toque corto", "Mover el dedo antes de tiempo", "Sin menú del navegador" y "La fila pulsada no se mueve", además de `pointercancel` y el ratón. Verificar que fallan con `npm run test:navegador`.
+- [x] 7.2 Verde (design §7): `pulsacion.js` (en `SHELL_FILES`), `listado.js`, `deslizar.js` y `styles.css`; `docs/SPEC.md` §5.1. Verificar con `npm test` y `npm run test:navegador` en verde.
+- [x] 7.3 Comprobar con `captura-app.mjs` y un toque largo real del navegador que se entra en el modo con el producto marcado, sin errores de consola ni de CSP.
 
 ## Workflow follow-up
 
