@@ -33,7 +33,7 @@
 - [x] 6.1 `npm test` y `npm run test:navegador` en verde.
 - [x] 6.2 Capturas con `captura-app.mjs` a 360 y 390 px: listado normal con «Seleccionar», modo sin marcar, con una sección marcada y la confirmación. Verificar que no hay cortes ni errores de consola o de CSP.
 - [x] 6.3 Repasar el diff con la regla «Nada de pistas en lo que se publica» de `CLAUDE.md` antes del *commit*.
-- [ ] 6.4 Manual (usuario, móvil instalado): limpiar los caducados con «Todos», entrar manteniendo pulsado un producto (sin que salga el menú del navegador), salir del modo con Atrás y con «Cancelar», buscar con productos marcados y comprobar que las bajas se sincronizan.
+- [x] 6.4 Manual (usuario, móvil instalado): limpiar los caducados con «Todos», entrar manteniendo pulsado un producto (sin que salga el menú del navegador), salir del modo con Atrás y con «Cancelar», buscar con productos marcados y comprobar que las bajas se sincronizan.
 
 ## 7. Mantener pulsado (navegador)
 
