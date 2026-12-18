@@ -33,7 +33,7 @@
 - [x] 6.1 `npm test` y `npm run test:navegador` en verde.
 - [x] 6.2 Capturas con `captura-app.mjs` a 360 y 390 px de ancho: Compra vacía, Compra con por comprar y comprados, y Listado con las pestañas. Sin cortes, sin errores de consola ni de CSP. Compararlas con la opción A del lienzo.
 - [x] 6.3 Repasar el diff con la regla de `CLAUDE.md` («Nada de pistas en lo que se publica») antes del *commit*.
-- [ ] 6.4 Manual (usuario, móvil instalado): añadir, repetir, marcar, deshacer, deslizar y vaciar; cerrar y abrir en modo avión y ver la lista; sincronizar y comprobar que aparece `compra.json` en la carpeta de Drive.
+- [x] 6.4 Manual (usuario, móvil instalado): añadir, repetir, marcar, deshacer, deslizar y vaciar; cerrar y abrir en modo avión y ver la lista; sincronizar y comprobar que aparece `compra.json` en la carpeta de Drive.
 - [ ] 6.5 Manual (pareja, cuando tenga la app actualizada): lo que añade uno aparece en el otro con «Añadido por …», y una compra o un vaciado llega al otro.
 
 ## Workflow follow-up
