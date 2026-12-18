@@ -68,5 +68,6 @@ test('todos los módulos de src/js están en el shell (salvo el ejemplo de confi
   for (const nombre of modulos) {
     assert.ok(shell.includes(`./js/${nombre}`), `falta ./js/${nombre} en SHELL_FILES`);
   }
+  assert.ok(shell.includes('./js/seleccion.js'), 'falta ./js/seleccion.js en SHELL_FILES');
   assert.ok(shell.includes('./js/fotos-reales.js'), 'falta ./js/fotos-reales.js en SHELL_FILES');
 });

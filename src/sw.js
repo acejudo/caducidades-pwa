@@ -48,6 +48,7 @@ const SHELL_FILES = [
   './js/elegir-foto.js',
   './js/detalle.js',
   './js/deslizar.js',
+  './js/seleccion.js',
   './js/config.local.js',
   './js/auth.js',
   './js/storage.js',

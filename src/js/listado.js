@@ -2,7 +2,7 @@
 // Spec: openspec/specs/product-list. No importa ui.js, auth.js ni config.js, para poder
 // probarse sin config.local.js (tests/navegador/listado.test.js).
 
-import { listarProductos, eliminarProducto, obtenerFoto as obtenerFotoGuardada } from './storage.js';
+import { listarProductos, eliminarProducto, eliminarProductos, obtenerFoto as obtenerFotoGuardada } from './storage.js';
 import {
   diasRestantes, nivelUrgencia, textoRelativo, filtrarPorEstado, resumirUrgentes, FILTROS,
   contarPorFiltro, agruparPorSeccion, buscarPorNombre,
@@ -16,6 +16,8 @@ import { ICONOS } from './iconos.js';
 import { activarDeslizar } from './deslizar.js';
 import { crearPestanasInicio, crearAccesoAjustes } from './pestanas-inicio.js';
 import { confirmar as confirmarDialogo } from './dialogo.js';
+import { alternar, alternarGrupo, grupoCompleto, soloVisibles } from './seleccion.js';
+import { abrirCapa as abrirCapaHistorial } from './router.js';
 import { el, icono, vaciar } from './utils.js';
 
 // Último filtro elegido: se conserva al navegar dentro de la app y vuelve a "Todas" al
@@ -52,25 +54,11 @@ function fotoDeFila(producto, obtenerFoto) {
 // "1 ud" es lo habitual: solo se muestra la cantidad cuando es otra.
 const cantidadVisible = (producto) => !(producto.cantidad === 1 && producto.unidad === 'ud');
 
-// Cada fila va dentro de un contenedor deslizable con el botón Eliminar detrás. El
-// botón solo se alcanza con el gesto (tabindex -1, oculto a los lectores de pantalla):
-// el Detalle ofrece la misma acción por teclado. La urgencia la marca el color del
-// tiempo relativo, que siempre va escrito.
-function fila(producto, hoy, alEliminar, obtenerFoto) {
+// Lo que muestra una fila, igual en el listado normal y en el modo selección. La urgencia
+// la marca el color del tiempo relativo, que siempre va escrito.
+function datosDeFila(producto, hoy, obtenerFoto) {
   const dias = diasRestantes(producto.fechaCaducidad, hoy);
-  return el('li', {}, el('div', { class: 'tarjeta-deslizable' },
-    el('button', {
-      type: 'button',
-      class: 'tarjeta__eliminar',
-      tabindex: '-1',
-      'aria-hidden': 'true',
-      onClick: () => alEliminar(producto),
-    }, icono(ICONOS.eliminar), el('span', { text: 'Eliminar' })),
-    el('a', {
-      href: `#/producto/${encodeURIComponent(producto.id)}`,
-      // `tarjeta` es lo que mueve deslizar.js; el aspecto es el de `fila-producto`.
-      class: 'tarjeta fila-producto',
-    },
+  return [
     fotoDeFila(producto, obtenerFoto),
     el('span', { class: 'fila-producto__cuerpo' },
       el('span', { class: 'fila-producto__nombre', text: producto.nombre }),
@@ -83,8 +71,40 @@ function fila(producto, hoy, alEliminar, obtenerFoto) {
     cantidadVisible(producto) && el('span', {
       class: 'fila-producto__cantidad',
       text: formatearCantidad(producto.cantidad, producto.unidad),
-    }))),
-  );
+    }),
+  ];
+}
+
+// Fila del modo selección: una casilla, sin enlace ni contenedor deslizable.
+function filaSeleccionable(producto, hoy, alAlternar, obtenerFoto) {
+  return el('button', {
+    type: 'button',
+    role: 'checkbox',
+    'aria-checked': 'false',
+    class: 'tarjeta fila-producto',
+    onClick: () => alAlternar(producto.id),
+  },
+  el('span', { class: 'casilla', 'aria-hidden': 'true' }, icono(ICONOS.check)),
+  datosDeFila(producto, hoy, obtenerFoto));
+}
+
+// Cada fila va dentro de un contenedor deslizable con el botón Eliminar detrás. El
+// botón solo se alcanza con el gesto (tabindex -1, oculto a los lectores de pantalla):
+// el Detalle ofrece la misma acción por teclado.
+function fila(producto, hoy, alEliminar, obtenerFoto) {
+  return el('li', {}, el('div', { class: 'tarjeta-deslizable' },
+    el('button', {
+      type: 'button',
+      class: 'tarjeta__eliminar',
+      tabindex: '-1',
+      'aria-hidden': 'true',
+      onClick: () => alEliminar(producto),
+    }, icono(ICONOS.eliminar), el('span', { text: 'Eliminar' })),
+    el('a', {
+      href: `#/producto/${encodeURIComponent(producto.id)}`,
+      // `tarjeta` es lo que mueve deslizar.js; el aspecto es el de `fila-producto`.
+      class: 'tarjeta fila-producto',
+    }, datosDeFila(producto, hoy, obtenerFoto))));
 }
 
 // Crea la pantalla. Devuelve { elemento, cargado }: `elemento` se entrega al router de
@@ -119,6 +139,9 @@ export function crearPantallaListado({
   listar = listarProductos,
   hoy = () => new Date(),
   eliminar = eliminarProducto,
+  // Modo selección: baja de varios a la vez y paso del historial que cierra Atrás.
+  eliminarVarios = eliminarProductos,
+  abrirCapa = abrirCapaHistorial,
   confirmar = confirmarDialogo,
   obtenerFoto = obtenerFotoGuardada,
   // Aviso de caducidad (expiry-alerts): preferencia y cierre en esta apertura.
@@ -159,6 +182,9 @@ export function crearPantallaListado({
   });
   campoBusqueda.addEventListener('input', () => pintar());
   const zonaBusqueda = el('label', { class: 'buscador listado__buscador' }, icono(ICONOS.buscar), campoBusqueda);
+  const botonSeleccionar = el('button', {
+    type: 'button', class: 'listado__seleccionar', text: 'Seleccionar', hidden: true, onClick: () => entrarEnSeleccion(),
+  });
   const contenido = el('div', { id: 'listado-panel', class: 'listado__contenido', role: 'tabpanel', 'aria-busy': 'true' });
   const aviso = el('p', { class: 'listado__aviso', role: 'alert', hidden: true });
   const avisoCaducidad = crearAvisoCaducidad({
@@ -168,16 +194,30 @@ export function crearPantallaListado({
       pintar();
     },
   });
+  const botonAnadir = el('button', { type: 'button', class: 'fab', 'aria-haspopup': 'dialog', onClick: abrirMenuAnadir },
+    icono(ICONOS.mas), el('span', { class: 'fab__texto', text: 'Añadir' }));
+  // Barra del modo selección. El error va en ella: arriba no se vería con la lista desplazada.
+  const errorSeleccion = el('p', { class: 'seleccion__error', role: 'alert', hidden: true });
+  const estadoSeleccion = el('span', { class: 'solo-lectores', role: 'status' });
+  const botonCancelar = el('button', {
+    type: 'button', class: 'btn btn--secundario seleccion__cancelar', text: 'Cancelar', onClick: () => { if (!eliminando) salirDeSeleccion(); },
+  });
+  const botonEliminar = el('button', {
+    type: 'button', class: 'btn btn--peligro seleccion__eliminar', onClick: () => eliminarSeleccionados(),
+  });
+  const barra = el('div', { class: 'seleccion__barra', role: 'group', 'aria-label': 'Selección', hidden: true },
+    errorSeleccion, estadoSeleccion,
+    el('div', { class: 'seleccion__acciones' }, botonCancelar, botonEliminar));
   const elemento = el('section', { class: 'listado' },
     pestanasInicio.elemento,
-    zonaBusqueda,
+    el('div', { class: 'listado__controles' }, zonaBusqueda, botonSeleccionar),
     barraFiltros,
     sincronizador && crearAvisoSincronizacion({ sincronizador }).elemento,
     avisoCaducidad.elemento,
     aviso,
     contenido,
-    el('button', { type: 'button', class: 'fab', 'aria-haspopup': 'dialog', onClick: abrirMenuAnadir },
-      icono(ICONOS.mas), el('span', { class: 'fab__texto', text: 'Añadir' })),
+    botonAnadir,
+    barra,
   );
   // Acceso a Ajustes en la cabecera, detrás del estado de sincronización (app-navigation).
   const accionCabecera = crearAccesoAjustes();
@@ -185,6 +225,95 @@ export function crearPantallaListado({
   let productos = [];
   let estado = 'cargando'; // 'cargando' | 'listo' | 'error'
   const deslizador = activarDeslizar(contenido);
+
+  // ---------- Modo selección (product-list, "Modo selección") ----------
+
+  let seleccionando = false;
+  let seleccion = new Set(); // ids marcados: siempre a la vista
+  let eliminando = false; // desde que se pide la confirmación hasta que termina la baja
+  let cerrarCapa = null;
+  let filasSeleccion = new Map(); // id → casilla
+  let gruposSeleccion = []; // { ids, titulo, boton } de cada sección
+
+  function entrarEnSeleccion() {
+    deslizador.cerrar();
+    aviso.hidden = true;
+    seleccionando = true;
+    seleccion = new Set();
+    cerrarCapa = abrirCapa(salirDeSeleccion);
+    pintar();
+    botonCancelar.focus({ preventScroll: true });
+  }
+
+  // Con Cancelar, con Atrás o al terminar de eliminar.
+  function salirDeSeleccion() {
+    if (!seleccionando) return;
+    seleccionando = false;
+    seleccion = new Set();
+    errorSeleccion.hidden = true;
+    pintar();
+    (productos.length > 0 ? botonSeleccionar : botonAnadir).focus({ preventScroll: true });
+    cerrarCapa();
+  }
+
+  // Marcar solo actualiza casillas, botones y barra: repintar la lista perdería el foco.
+  function cambiarSeleccion(nueva) {
+    if (eliminando) return;
+    seleccion = nueva;
+    errorSeleccion.hidden = true;
+    actualizarSeleccion();
+  }
+
+  function actualizarSeleccion() {
+    elemento.classList.toggle('listado--seleccion', seleccionando);
+    barra.hidden = !seleccionando;
+    for (const [id, casilla] of filasSeleccion) casilla.setAttribute('aria-checked', String(seleccion.has(id)));
+    for (const { ids, titulo, boton } of gruposSeleccion) {
+      const accion = grupoCompleto(seleccion, ids) ? 'Ninguno' : 'Todos';
+      boton.textContent = accion;
+      boton.setAttribute('aria-label', `${accion}: ${titulo}`);
+    }
+    const n = seleccion.size;
+    botonEliminar.textContent = `Eliminar (${n})`;
+    botonEliminar.disabled = n === 0;
+    const estadoTexto = seleccionando ? `${n} ${n === 1 ? 'seleccionado' : 'seleccionados'}` : '';
+    if (estadoSeleccion.textContent !== estadoTexto) estadoSeleccion.textContent = estadoTexto;
+  }
+
+  async function eliminarSeleccionados() {
+    if (eliminando || seleccion.size === 0) return;
+    eliminando = true;
+    const ids = [...seleccion];
+    const uno = ids.length === 1;
+    try {
+      const aceptado = await confirmar({
+        titulo: uno
+          ? `¿Eliminar «${productos.find((p) => p.id === ids[0]).nombre}»?`
+          : `¿Eliminar ${ids.length} productos?`,
+        mensaje: uno ? 'Dejará de aparecer en la lista.' : 'Dejarán de aparecer en la lista.',
+        aceptar: 'Eliminar',
+        peligro: true,
+      });
+      if (!aceptado) return;
+      errorSeleccion.hidden = true;
+      elemento.classList.add('listado--eliminando');
+      await eliminarVarios(ids);
+      productos = productos.filter((p) => !ids.includes(p.id));
+      avisar(uno ? 'Producto eliminado' : `${ids.length} productos eliminados`);
+      // Si mientras tanto se salió con Atrás, solo falta repintar.
+      if (seleccionando) salirDeSeleccion();
+      else pintar();
+    } catch (error) {
+      console.error('No se pudieron eliminar los productos:', error);
+      const zona = seleccionando ? errorSeleccion : aviso;
+      zona.textContent = 'No se pudieron eliminar los productos. Inténtalo de nuevo.';
+      zona.hidden = false;
+      if (seleccionando) botonEliminar.focus({ preventScroll: true });
+    } finally {
+      eliminando = false;
+      elemento.classList.remove('listado--eliminando');
+    }
+  }
 
   // Eliminar desde una tarjeta abierta: confirmar y quitarla de la lista sin salir.
   async function eliminarDesdeLista(producto) {
@@ -228,6 +357,13 @@ export function crearPantallaListado({
   }
 
   function pintar() {
+    filasSeleccion = new Map();
+    gruposSeleccion = [];
+    pintarLista();
+    actualizarSeleccion();
+  }
+
+  function pintarLista() {
     const ahora = hoy();
     marcarPestanas();
     // El aviso se calcula con los mismos productos y la misma fecha que la lista.
@@ -236,6 +372,7 @@ export function crearPantallaListado({
     // Sin ningún producto no hay nada que filtrar ni buscar: se ocultan los dos.
     barraFiltros.hidden = productos.length === 0;
     zonaBusqueda.hidden = productos.length === 0;
+    botonSeleccionar.hidden = productos.length === 0 || seleccionando;
     if (productos.length === 0) {
       contenido.append(estadoVacio('Todavía no hay productos', 'Pulsa «Añadir» para guardar el primero'));
       return;
@@ -245,6 +382,8 @@ export function crearPantallaListado({
     for (const [clave, contador] of Object.entries(contadores)) contador.textContent = String(cuenta[clave]);
     const busqueda = campoBusqueda.value;
     const visibles = buscarPorNombre(filtrarPorEstado(productos, filtroActivo, ahora), busqueda);
+    // Lo que deja de verse se desmarca: nunca se elimina nada que no esté a la vista.
+    seleccion = soloVisibles(seleccion, visibles.map((p) => p.id));
     if (visibles.length === 0) {
       contenido.append(estadoVacio(busqueda.trim()
         ? `Ningún producto coincide con «${busqueda.trim()}»`
@@ -254,20 +393,42 @@ export function crearPantallaListado({
     // Con un filtro activo queda una sola sección, con su cabecera.
     contenido.append(...agruparPorSeccion(visibles, ahora).map(({ clave, titulo, productos: deLaSeccion }) => {
       const idTitulo = `seccion-${clave}`;
+      const cabecera = el('h2', { class: 'listado__seccion-cabecera', id: idTitulo },
+        el('span', { class: 'listado__seccion-titulo', text: titulo }),
+        el('span', { class: 'listado__seccion-contador', text: String(deLaSeccion.length) }),
+      );
       return el('section', { class: `listado__seccion listado__seccion--${clave}`, 'aria-labelledby': idTitulo },
-        el('h2', { class: 'listado__seccion-cabecera', id: idTitulo },
-          el('span', { class: 'listado__seccion-titulo', text: titulo }),
-          el('span', { class: 'listado__seccion-contador', text: String(deLaSeccion.length) }),
-        ),
-        el('ul', { class: 'lista-productos' },
-          deLaSeccion.map((producto) => fila(producto, ahora, eliminarDesdeLista, obtenerFoto))),
+        seleccionando
+          ? el('div', { class: 'listado__seccion-fila' }, cabecera, botonDeSeccion(titulo, deLaSeccion))
+          : cabecera,
+        el('ul', { class: 'lista-productos' }, deLaSeccion.map((producto) => (seleccionando
+          ? filaDeSeleccion(producto, ahora)
+          : fila(producto, ahora, eliminarDesdeLista, obtenerFoto)))),
       );
     }));
+  }
+
+  // Marca o desmarca todos los productos visibles de la sección; el texto lo pone
+  // actualizarSeleccion.
+  function botonDeSeccion(titulo, deLaSeccion) {
+    const ids = deLaSeccion.map((p) => p.id);
+    const boton = el('button', {
+      type: 'button', class: 'listado__seccion-todos', onClick: () => cambiarSeleccion(alternarGrupo(seleccion, ids)),
+    });
+    gruposSeleccion.push({ ids, titulo, boton });
+    return boton;
+  }
+
+  function filaDeSeleccion(producto, ahora) {
+    const casilla = filaSeleccionable(producto, ahora, (id) => cambiarSeleccion(alternar(seleccion, id)), obtenerFoto);
+    filasSeleccion.set(producto.id, casilla);
+    return el('li', {}, casilla);
   }
 
   function pintarError() {
     barraFiltros.hidden = true;
     zonaBusqueda.hidden = true;
+    botonSeleccionar.hidden = true;
     avisoCaducidad.actualizar(null);
     vaciar(contenido);
     contenido.append(el('div', { class: 'listado__error', role: 'alert' },

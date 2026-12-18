@@ -1137,3 +1137,407 @@ prueba('pestaña sin número si falla la lectura', async () => {
   igual(textoPestana(pestanasDe(raiz)[1]), 'Compra');
   verdadero(!/\b(false|null|undefined|NaN)\b/.test(raiz.textContent), 'sin texto suelto');
 });
+
+// ---------- Modo selección: eliminar varios (eliminar-varios) ----------
+
+let capasAbiertas;
+let avisosSeleccion;
+let bajas;
+
+// Monta el Listado con una capa de historial simulada: `alCerrar` es lo que hace Atrás.
+async function montarSeleccion(opciones = {}) {
+  capasAbiertas = [];
+  avisosSeleccion = [];
+  bajas = [];
+  return montarConGestos({
+    abrirCapa: (alCerrar) => {
+      const capa = { alCerrar, cerrada: 0 };
+      capasAbiertas.push(capa);
+      return () => { capa.cerrada += 1; };
+    },
+    avisar: (mensaje) => avisosSeleccion.push(mensaje),
+    eliminarVarios: async (ids) => { bajas.push(ids); return storage.eliminarProductos(ids); },
+    ...opciones,
+  });
+}
+
+async function crearVarios(productos) {
+  for (const [nombre, dias] of Object.entries(productos)) {
+    await storage.crearProducto({ nombre, fechaCaducidad: dentroDe(dias) });
+  }
+}
+
+const visible = (nodo) => Boolean(nodo) && nodo.getClientRects().length > 0;
+const botonSeleccionar = (raiz) => raiz.querySelector('.listado__seleccionar');
+const barraSeleccion = (raiz) => raiz.querySelector('.seleccion__barra');
+const botonCancelar = (raiz) => raiz.querySelector('.seleccion__cancelar');
+const botonEliminarVarios = (raiz) => raiz.querySelector('.seleccion__eliminar');
+const errorSeleccion = (raiz) => raiz.querySelector('.seleccion__error');
+const casillas = (raiz) => [...raiz.querySelectorAll('.fila-producto[role="checkbox"]')];
+const casillaDe = (raiz, nombre) => casillas(raiz).find((c) => texto(c, '.fila-producto__nombre') === nombre);
+const marcados = (raiz) => casillas(raiz)
+  .filter((c) => c.getAttribute('aria-checked') === 'true')
+  .map((c) => texto(c, '.fila-producto__nombre'));
+const botonSeccion = (raiz, clave) => raiz.querySelector(`.listado__seccion--${clave} .listado__seccion-todos`);
+const buscarEn = (raiz, valor) => {
+  const campo = raiz.querySelector('.buscador__campo');
+  campo.value = valor;
+  campo.dispatchEvent(new Event('input', { bubbles: true }));
+};
+
+async function entrar(productos, opciones) {
+  await crearVarios(productos);
+  const raiz = await montarSeleccion(opciones);
+  botonSeleccionar(raiz).click();
+  return raiz;
+}
+
+prueba('Entrar en el modo selección', async () => {
+  await crearVarios({ Leche: 3, Queso: 20 });
+  const raiz = await montarSeleccion();
+  verdadero(visible(botonSeleccionar(raiz)), 'se ve Seleccionar');
+  igual(botonSeleccionar(raiz).textContent.trim(), 'Seleccionar');
+  igual(visible(barraSeleccion(raiz)), false, 'sin barra fuera del modo');
+  botonSeleccionar(raiz).click();
+  igual(casillas(raiz).length, 2);
+  igual(tarjetas(raiz).length, 0, 'las filas ya no son enlaces');
+  igualProfundo(marcados(raiz), []);
+  verdadero(visible(barraSeleccion(raiz)), 'se ve la barra');
+  igual(visible(botonSeleccionar(raiz)), false);
+  igual(visible(raiz.querySelector('.fab')), false);
+  igual(capasAbiertas.length, 1, 'Atrás sale del modo');
+  verdadero(!/\b(false|null|undefined|NaN)\b/.test(raiz.textContent), 'sin texto suelto');
+});
+
+prueba('Marcar y desmarcar (Listado)', async () => {
+  const raiz = await entrar({ Leche: 3, Queso: 20 });
+  const fila = casillaDe(raiz, 'Leche');
+  const check = () => getComputedStyle(fila.querySelector('.casilla svg')).visibility;
+  fila.click();
+  igualProfundo(marcados(raiz), ['Leche']);
+  igual(casillaDe(raiz, 'Leche'), fila, 'no se repinta la fila');
+  igual(check(), 'visible');
+  fila.click();
+  igualProfundo(marcados(raiz), []);
+  igual(check(), 'hidden');
+});
+
+prueba('Cancelar la selección', async () => {
+  const raiz = await entrar({ Leche: 3, Pan: 4, Queso: 20 });
+  casillaDe(raiz, 'Leche').click();
+  casillaDe(raiz, 'Pan').click();
+  botonCancelar(raiz).click();
+  igualProfundo(nombres(raiz), ['Leche', 'Pan', 'Queso']);
+  igual(visible(barraSeleccion(raiz)), false);
+  igual(capasAbiertas[0].cerrada, 1, 'quita su paso del historial');
+  igual(bajas.length, 0);
+  botonSeleccionar(raiz).click();
+  igualProfundo(marcados(raiz), []);
+});
+
+prueba('Atrás sale del modo selección (Listado)', async () => {
+  const raiz = await entrar({ Leche: 3, Pan: 4 });
+  casillaDe(raiz, 'Leche').click();
+  capasAbiertas[0].alCerrar();
+  igualProfundo(nombres(raiz), ['Leche', 'Pan']);
+  igual(visible(barraSeleccion(raiz)), false);
+});
+
+prueba('Listado vacío sin Seleccionar', async () => {
+  const raiz = await montarSeleccion();
+  verdadero(botonSeleccionar(raiz), 'existe el botón');
+  igual(visible(botonSeleccionar(raiz)), false);
+});
+
+prueba('Marcar los caducados (Listado)', async () => {
+  const raiz = await entrar({ A: -3, B: -2, C: -1, D: 1, E: 2 });
+  igual(botonSeccion(raiz, 'caducados').textContent.trim(), 'Todos');
+  botonSeccion(raiz, 'caducados').click();
+  igualProfundo(marcados(raiz), ['A', 'B', 'C']);
+  igual(botonSeccion(raiz, 'caducados').textContent.trim(), 'Ninguno');
+  igual(botonSeccion(raiz, 'semana').textContent.trim(), 'Todos');
+});
+
+prueba('Desmarcar la sección (Listado)', async () => {
+  const raiz = await entrar({ A: -3, B: -2, D: 1 });
+  casillaDe(raiz, 'D').click();
+  botonSeccion(raiz, 'caducados').click();
+  botonSeccion(raiz, 'caducados').click();
+  igualProfundo(marcados(raiz), ['D']);
+});
+
+prueba('Completar la sección a mano (Listado)', async () => {
+  const raiz = await entrar({ A: -3, B: -2 });
+  casillaDe(raiz, 'A').click();
+  igual(botonSeccion(raiz, 'caducados').textContent.trim(), 'Todos');
+  casillaDe(raiz, 'B').click();
+  igual(botonSeccion(raiz, 'caducados').textContent.trim(), 'Ninguno');
+});
+
+prueba('Buscar con productos marcados (Listado)', async () => {
+  const raiz = await entrar({ Leche: 3, Pan: 4 });
+  casillaDe(raiz, 'Leche').click();
+  casillaDe(raiz, 'Pan').click();
+  buscarEn(raiz, 'leche');
+  igualProfundo(marcados(raiz), ['Leche']);
+  igual(botonEliminarVarios(raiz).textContent.trim(), 'Eliminar (1)');
+  buscarEn(raiz, '');
+  igual(casillas(raiz).length, 2);
+  igualProfundo(marcados(raiz), ['Leche']);
+  buscarEn(raiz, 'zzz');
+  igual(botonEliminarVarios(raiz).textContent.trim(), 'Eliminar (0)');
+});
+
+prueba('Cambiar de filtro con productos marcados', async () => {
+  const raiz = await entrar({ Yogur: -1, Arroz: 20 });
+  casillaDe(raiz, 'Yogur').click();
+  casillaDe(raiz, 'Arroz').click();
+  raiz.querySelector('#filtro-caducadas').click();
+  igualProfundo(marcados(raiz), ['Yogur']);
+  raiz.querySelector('#filtro-todas').click();
+  igualProfundo(marcados(raiz), ['Yogur']);
+});
+
+prueba('Todos con una búsqueda (Listado)', async () => {
+  const raiz = await entrar({ Leche: -3, Pan: -2, Queso: -1 });
+  buscarEn(raiz, 'pan');
+  botonSeccion(raiz, 'caducados').click();
+  buscarEn(raiz, '');
+  igualProfundo(marcados(raiz), ['Pan']);
+});
+
+prueba('Contador de la barra', async () => {
+  const raiz = await entrar({ A: 1, B: 2, C: 3 });
+  for (const n of ['A', 'B', 'C', 'A']) casillaDe(raiz, n).click();
+  igual(botonEliminarVarios(raiz).textContent.trim(), 'Eliminar (2)');
+  igual(botonEliminarVarios(raiz).disabled, false);
+  igual(barraSeleccion(raiz).querySelector('[role="status"]').textContent, '2 seleccionados');
+});
+
+prueba('Nada marcado', async () => {
+  const raiz = await entrar({ A: 1 });
+  igual(botonEliminarVarios(raiz).textContent.trim(), 'Eliminar (0)');
+  igual(botonEliminarVarios(raiz).disabled, true);
+});
+
+prueba('Añadir en el modo selección', async () => {
+  const raiz = await entrar({ A: 1 });
+  igual(visible(raiz.querySelector('.fab')), false);
+  botonCancelar(raiz).click();
+  verdadero(visible(raiz.querySelector('.fab')), 'vuelve al salir');
+});
+
+prueba('Deslizar en el modo selección', async () => {
+  const raiz = await entrar({ Leche: 3 });
+  const fila = casillaDe(raiz, 'Leche');
+  deslizarTarjeta(fila, -150);
+  igual(fila.style.transform, '');
+  igual(raiz.querySelector('.tarjeta__eliminar'), null);
+});
+
+prueba('Entrar con una tarjeta abierta', async () => {
+  await crearVarios({ Leche: 3 });
+  const raiz = await montarSeleccion();
+  deslizarTarjeta(tarjetaDe(raiz, 'Leche'), -150);
+  verdadero(abierta(tarjetaDe(raiz, 'Leche')));
+  botonSeleccionar(raiz).click();
+  igual(raiz.querySelector('.tarjeta-deslizable--abierta'), null);
+  igual(casillaDe(raiz, 'Leche').getAttribute('aria-checked'), 'false');
+});
+
+// ---------- Selección accesible y medidas ----------
+
+prueba('Marcar con el teclado', async () => {
+  const raiz = await entrar({ Leche: 3 });
+  const fila = casillaDe(raiz, 'Leche');
+  igual(fila.tagName, 'BUTTON', 'un botón nativo responde a la barra espaciadora');
+  fila.focus();
+  fila.click(); // lo que hace el navegador con la barra espaciadora
+  igual(fila.getAttribute('aria-checked'), 'true');
+  igual(document.activeElement, fila, 'el foco sigue en la fila');
+});
+
+prueba('Foco al entrar y al salir', async () => {
+  const raiz = await entrar({ Leche: 3 });
+  igual(document.activeElement, botonCancelar(raiz));
+  botonCancelar(raiz).click();
+  igual(document.activeElement, botonSeleccionar(raiz));
+});
+
+prueba('Nombre del botón de sección', async () => {
+  const raiz = await entrar({ Leche: -3 });
+  const boton = botonSeccion(raiz, 'caducados');
+  igual(boton.getAttribute('aria-label'), 'Todos: Caducados');
+  boton.click();
+  igual(boton.getAttribute('aria-label'), 'Ninguno: Caducados');
+  igual(boton.closest('h2'), null, 'fuera del encabezado');
+});
+
+async function a360(fn) {
+  await cargarEstilosApp();
+  zonaGestos.style.width = '360px';
+  try {
+    await fn();
+  } finally {
+    zonaGestos.style.width = '390px';
+    window.scrollTo(0, 0);
+  }
+}
+
+prueba('Última fila sobre la barra', () => a360(async () => {
+  const muchos = Object.fromEntries(Array.from({ length: 15 }, (_, n) => [`Producto ${n}`, n * 3 - 6]));
+  const raiz = await entrar(muchos, { eliminarVarios: async () => { throw new storage.ErrorAlmacenamiento('roto'); } });
+  barraSeleccion(raiz).style.width = '360px'; // es fija: si no, mide la ventana de las pruebas
+  const comprobar = () => {
+    window.scrollTo(0, 0);
+    window.scrollBy(0, raiz.getBoundingClientRect().bottom - window.innerHeight);
+    const ultima = casillas(raiz).at(-1).getBoundingClientRect();
+    const barra = barraSeleccion(raiz).getBoundingClientRect();
+    verdadero(ultima.bottom <= barra.top, `la última fila acaba en ${ultima.bottom} y la barra empieza en ${barra.top}`);
+  };
+  comprobar();
+  casillaDe(raiz, 'Producto 0').click();
+  botonEliminarVarios(raiz).click();
+  await esperarA(() => visible(errorSeleccion(raiz)));
+  comprobar(); // también con el error a la vista
+}));
+
+prueba('La selección cabe a 360 px', () => a360(async () => {
+  await crearVarios(Object.fromEntries(Array.from({ length: 12 }, (_, n) => [`C${n}`, -1 - n])));
+  const raiz = await montarSeleccion();
+  const campo = raiz.querySelector('.buscador__campo');
+  const lienzo = document.createElement('canvas').getContext('2d');
+  lienzo.font = getComputedStyle(campo).font;
+  const necesita = lienzo.measureText('Buscar producto').width;
+  // Deja sitio para los márgenes de la pantalla (16 px a cada lado), que aquí no están.
+  verdadero(campo.clientWidth - 32 >= necesita, `el buscador mide ${campo.clientWidth - 32} y su texto ${necesita}`);
+  const limite = zonaGestos.getBoundingClientRect().right;
+  const seleccionar = botonSeleccionar(raiz).getBoundingClientRect();
+  const buscador = raiz.querySelector('.buscador').getBoundingClientRect();
+  igual(Math.round(seleccionar.top), Math.round(buscador.top), 'en la misma fila');
+  verdadero(seleccionar.right <= limite && seleccionar.height >= 44, 'Seleccionar cabe y se puede tocar');
+  botonSeleccionar(raiz).click();
+  botonSeccion(raiz, 'caducados').click();
+  barraSeleccion(raiz).style.width = '360px';
+  for (const boton of [botonCancelar(raiz), botonEliminarVarios(raiz), botonSeccion(raiz, 'caducados')]) {
+    const caja = boton.getBoundingClientRect();
+    verdadero(caja.height >= 44 && caja.width >= 44, `${boton.textContent}: ${caja.width}×${caja.height}`);
+    verdadero(boton.scrollWidth <= boton.clientWidth, `${boton.textContent} no se corta`);
+  }
+  const arriba = (boton) => Math.round(boton.getBoundingClientRect().top);
+  igual(arriba(botonCancelar(raiz)), arriba(botonEliminarVarios(raiz)));
+}));
+
+// ---------- Eliminar los seleccionados ----------
+
+prueba('Eliminar varios confirmado', async () => {
+  const raiz = await entrar({ A: -3, B: -2, C: -1, D: 3, E: 20 });
+  botonSeccion(raiz, 'caducados').click();
+  botonEliminarVarios(raiz).click();
+  await esperarA(() => tarjetas(raiz).length === 2);
+  igual(confirmacionesGesto.length, 1);
+  igual(confirmacionesGesto[0].titulo, '¿Eliminar 3 productos?');
+  igual(confirmacionesGesto[0].peligro, true);
+  igual(bajas.length, 1, 'una sola operación');
+  igualProfundo((await storage.listarProductos()).map((p) => p.nombre), ['D', 'E']);
+  igualProfundo(nombres(raiz), ['D', 'E']);
+  igual(visible(barraSeleccion(raiz)), false);
+  igual(capasAbiertas[0].cerrada, 1);
+  igual(document.activeElement, botonSeleccionar(raiz));
+});
+
+prueba('Eliminar uno desde la selección', async () => {
+  const raiz = await entrar({ Leche: 3, Pan: 4 });
+  respuestaGesto = false;
+  casillaDe(raiz, 'Leche').click();
+  botonEliminarVarios(raiz).click();
+  await esperarA(() => confirmacionesGesto.length === 1);
+  igual(confirmacionesGesto[0].titulo, '¿Eliminar «Leche»?');
+});
+
+prueba('Eliminar varios cancelado', async () => {
+  const raiz = await entrar({ A: 1, B: 2, C: 3 });
+  respuestaGesto = false;
+  botonSeccion(raiz, 'semana').click();
+  botonEliminarVarios(raiz).click();
+  await esperarA(() => confirmacionesGesto.length === 1);
+  await esperar(20);
+  igual(bajas.length, 0);
+  igualProfundo(marcados(raiz), ['A', 'B', 'C']);
+  igual(botonEliminarVarios(raiz).disabled, false);
+  casillaDe(raiz, 'A').click();
+  igualProfundo(marcados(raiz), ['B', 'C'], 'se puede seguir marcando');
+});
+
+prueba('Eliminar toda la lista', async () => {
+  const raiz = await entrar({ A: -1, B: 20 });
+  for (const n of ['A', 'B']) casillaDe(raiz, n).click();
+  botonEliminarVarios(raiz).click();
+  await esperarA(() => raiz.querySelector('.listado__vacio'));
+  igual(texto(raiz, '.listado__vacio-titulo'), 'Todavía no hay productos');
+  igual(visible(botonSeleccionar(raiz)), false);
+  igual(document.activeElement, raiz.querySelector('.fab'), 'el foco pasa a Añadir');
+});
+
+// Cubre "Fallo al eliminar varios" y "Reintentar la eliminación".
+prueba('Fallo al eliminar varios y reintentar la eliminación', async () => {
+  let falla = true;
+  const raiz = await entrar({ A: 1, B: 2, C: 3 }, {
+    eliminarVarios: async (ids) => {
+      if (falla) throw new storage.ErrorAlmacenamiento('roto');
+      return storage.eliminarProductos(ids);
+    },
+  });
+  botonSeccion(raiz, 'semana').click();
+  botonEliminarVarios(raiz).click();
+  await esperarA(() => visible(errorSeleccion(raiz)));
+  igual(errorSeleccion(raiz).textContent, 'No se pudieron eliminar los productos. Inténtalo de nuevo.');
+  igual(errorSeleccion(raiz).getAttribute('role'), 'alert');
+  igualProfundo(marcados(raiz), ['A', 'B', 'C']);
+  igual((await storage.listarProductos()).length, 3);
+  igualProfundo(avisosSeleccion, []);
+  igual(document.activeElement, botonEliminarVarios(raiz), 'el foco queda para reintentar');
+  falla = false;
+  botonEliminarVarios(raiz).click();
+  await esperarA(() => raiz.querySelector('.listado__vacio'));
+  igual(visible(errorSeleccion(raiz)), false);
+});
+
+prueba('No responde mientras elimina', async () => {
+  let terminar;
+  let llamadas = 0;
+  const raiz = await entrar({ A: 1, B: 2 }, {
+    eliminarVarios: () => { llamadas += 1; return new Promise((r) => { terminar = r; }); },
+  });
+  casillaDe(raiz, 'A').click();
+  botonEliminarVarios(raiz).click();
+  await esperarA(() => llamadas === 1);
+  botonEliminarVarios(raiz).click();
+  casillaDe(raiz, 'B').click();
+  botonSeccion(raiz, 'semana').click();
+  botonCancelar(raiz).click();
+  await esperar(20);
+  igual(llamadas, 1);
+  igual(confirmacionesGesto.length, 1);
+  igualProfundo(marcados(raiz), ['A']);
+  verdadero(visible(barraSeleccion(raiz)), 'sigue en el modo');
+  terminar();
+  await esperarA(() => tarjetas(raiz).length === 1);
+  igualProfundo(nombres(raiz), ['B']);
+});
+
+prueba('Eliminar ocho productos', async () => {
+  const raiz = await entrar(Object.fromEntries(Array.from({ length: 8 }, (_, n) => [`P${n}`, -1 - n])));
+  botonSeccion(raiz, 'caducados').click();
+  botonEliminarVarios(raiz).click();
+  await esperarA(() => avisosSeleccion.length > 0);
+  igualProfundo(avisosSeleccion, ['8 productos eliminados']);
+});
+
+prueba('Eliminar un solo seleccionado', async () => {
+  const raiz = await entrar({ Leche: 3, Pan: 4 });
+  casillaDe(raiz, 'Leche').click();
+  botonEliminarVarios(raiz).click();
+  await esperarA(() => avisosSeleccion.length > 0);
+  igualProfundo(avisosSeleccion, ['Producto eliminado']);
+});

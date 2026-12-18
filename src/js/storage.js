@@ -244,16 +244,30 @@ export async function actualizarProducto(id, cambios) {
   return resultado;
 }
 
-// Marca el producto como eliminado (conserva el registro para la sincronización).
-// Si no existe o ya estaba eliminado, no hace nada.
+// Marca los registros como eliminados (se conservan para la sincronización) en una sola
+// transacción, todos o ninguno, y con un solo aviso. Los que no existen o ya estaban
+// eliminados se saltan. Vale para productos y compra.
+async function darDeBaja(ids, nombreAlmacen) {
+  const bajas = await enTransaccion('readwrite', async (almacen) => {
+    let cuantas = 0;
+    for (const id of ids) {
+      const guardado = await peticion(almacen.get(id));
+      if (!guardado || guardado.eliminado) continue;
+      await peticion(almacen.put(marcarEliminado(guardado)));
+      cuantas += 1;
+    }
+    return cuantas;
+  }, nombreAlmacen);
+  if (bajas > 0) avisarCambio();
+}
+
 export async function eliminarProducto(id) {
-  const eliminado = await enTransaccion('readwrite', async (almacen) => {
-    const guardado = await peticion(almacen.get(id));
-    if (!guardado || guardado.eliminado) return false;
-    await peticion(almacen.put(marcarEliminado(guardado)));
-    return true;
-  });
-  if (eliminado) avisarCambio();
+  await darDeBaja([id], ALMACEN);
+}
+
+// Varios a la vez desde el modo selección (product-storage, "Baja de varios productos").
+export async function eliminarProductos(ids) {
+  await darDeBaja(ids, ALMACEN);
 }
 
 // ---------- Sincronización con Drive (drive-sync) ----------
@@ -401,20 +415,9 @@ export async function guardarArticulo(articulo) {
   avisarCambio();
 }
 
-// Marca como borrados los artículos (uno al deslizar, varios al vaciar) en una sola
-// transacción y con un solo aviso. Los que no existen o ya están borrados se saltan.
+// Marca como borrados los artículos: uno al deslizar, varios al vaciar.
 export async function borrarArticulos(ids) {
-  const borrados = await enTransaccion('readwrite', async (almacen) => {
-    let cuantos = 0;
-    for (const id of ids) {
-      const guardado = await peticion(almacen.get(id));
-      if (!guardado || guardado.eliminado) continue;
-      await peticion(almacen.put(marcarEliminado(guardado)));
-      cuantos += 1;
-    }
-    return cuantos;
-  }, ALMACEN_COMPRA);
-  if (borrados > 0) avisarCambio();
+  await darDeBaja(ids, ALMACEN_COMPRA);
 }
 
 // Como guardarSincronizados, con la compra. No avisa de cambio local.

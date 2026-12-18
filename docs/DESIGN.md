@@ -122,6 +122,7 @@ Jerarquía clara:
 - Secciones “Caducados”, “Esta semana” y “Más adelante”, con el título en mayúsculas pequeñas de su color y el contador
 - Filas compactas (ver 4.2): unos 8 productos por pantalla a 390×844 sin avisos (las pestañas del inicio ocupan unos 60 px)
 - Botón flotante “Añadir” en la esquina inferior derecha, con un degradado del fondo debajo que suaviza el corte de la lista
+- “Seleccionar”, texto azul a la derecha del buscador. En el modo selección: casilla de 22 px a la izquierda de cada fila (la misma que en Compra), “Todos”/“Ninguno” en azul a la derecha de cada cabecera de sección y, en lugar de “Añadir”, una barra fija abajo con “Cancelar” (secundario) y “Eliminar (N)” (peligro) a partes iguales
 
 ### 5.2 Nuevo Producto / Editar Producto
 - Cabecera con flecha de volver + título; en modo edición, icono de papelera (Eliminar) a la derecha

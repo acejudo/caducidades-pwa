@@ -12,6 +12,7 @@ let guard = null;
 let alCambiar = () => {};
 let profundidad = 0;
 let actual = null;
+let capa = null; // capa abierta sobre la pantalla actual: { alCerrar, cerrando }
 
 export function registrar(patron, opciones) {
   const nombres = [];
@@ -48,12 +49,48 @@ export function volver() {
   }
 }
 
+// Abre una capa sobre la pantalla actual (p. ej. el modo selección del Listado): añade un
+// paso al historial con la misma dirección, para que Atrás la cierre y llame a `alCerrar`
+// sin cambiar de pantalla. Devuelve `cerrar()`, que la cierra quitando ese paso; si la
+// capa ya no está, no hace nada.
+export function abrirCapa(alCerrar) {
+  const propia = { alCerrar, cerrando: false };
+  capa = propia;
+  history.pushState({ profundidad, capa: true }, '');
+  return () => {
+    if (capa !== propia || propia.cerrando) return;
+    propia.cerrando = true;
+    history.back();
+  };
+}
+
+// Pasos del historial dentro de la misma pantalla. Los cambios de dirección los atiende
+// alCambiarHash, que llega después de este evento.
+function alCambiarPaso() {
+  if (!actual || location.hash.slice(1) !== actual.path) return;
+  if (history.state?.capa) {
+    descartarCapa(); // Adelante hacia una capa ya cerrada
+  } else if (capa) {
+    const { alCerrar } = capa;
+    capa = null;
+    alCerrar();
+  }
+}
+
+// Al llegar a un paso de una capa que ya no está abierta (al volver a la pantalla o al
+// recargar), retrocede uno: si no, el siguiente Atrás no haría nada.
+function descartarCapa() {
+  if (history.state?.capa && !capa) history.back();
+}
+
 export function iniciar(callback) {
   alCambiar = callback;
   profundidad = history.state?.profundidad ?? 0;
-  history.replaceState({ profundidad }, '');
+  history.replaceState({ ...history.state, profundidad }, '');
+  window.addEventListener('popstate', alCambiarPaso);
   window.addEventListener('hashchange', alCambiarHash);
   procesar();
+  descartarCapa();
 }
 
 function alCambiarHash() {
@@ -65,9 +102,11 @@ function alCambiarHash() {
     profundidad = history.state.profundidad;
   }
   procesar();
+  descartarCapa();
 }
 
 function procesar() {
+  capa = null; // al pintar una pantalla, la capa de la anterior se olvida
   const path = location.hash.slice(1);
   const destino = encontrar(path);
   if (!destino) {

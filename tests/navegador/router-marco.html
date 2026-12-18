@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><title>Router de pruebas</title></head>
+<body>
+  <!-- La carga router.test.js en un iframe, para mover su historial y no el de las pruebas. -->
+  <script type="module">
+    import * as router from '../../src/js/router.js';
+    window.pantallas = [];
+    window.cierres = 0;
+    router.registrar('/compra', { titulo: 'Compra' });
+    router.registrar('/listado', { titulo: 'Listado' });
+    router.registrar('/ajustes', { titulo: 'Ajustes', padre: '/listado' });
+    router.iniciar(({ path }) => window.pantallas.push(path));
+    window.router = router;
+  </script>
+</body>
+</html>

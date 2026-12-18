@@ -484,9 +484,31 @@ body {
   margin-right: 0;
 }
 
+.listado__controles {
+  display: flex;
+  gap: var(--espacio-2);
+}
+
 .listado__buscador {
+  flex: 1;
+  min-width: 0;
   margin-bottom: var(--espacio-3);
   background: var(--color-fondo);
+}
+
+.listado__seleccionar {
+  flex: none;
+  height: 48px;
+  padding: 0 var(--espacio-1);
+  color: var(--color-primario);
+  font-size: var(--texto-fecha);
+  font-weight: var(--peso-semi);
+}
+
+.listado__seleccionar:focus-visible,
+.listado__seccion-todos:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
 }
 
 .listado__buscador[hidden] {
@@ -564,6 +586,27 @@ body {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--color-texto-secundario);
+}
+
+/* En el modo selección, la cabecera comparte fila con "Todos" o "Ninguno". */
+.listado__seccion-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+}
+
+.listado__seccion-fila .listado__seccion-cabecera {
+  margin-bottom: 0;
+}
+
+.listado__seccion-todos {
+  min-width: var(--tactil-min);
+  min-height: var(--tactil-min);
+  padding: 0 var(--espacio-2);
+  color: var(--color-primario);
+  font-size: var(--texto-fecha);
+  font-weight: var(--peso-semi);
 }
 
 .listado__seccion--caducados .listado__seccion-titulo {
@@ -657,6 +700,65 @@ body {
   flex: none;
   font-size: var(--texto-fecha);
   color: var(--color-texto-secundario);
+}
+
+/* Modo selección: la fila entera es una casilla. */
+button.fila-producto {
+  width: 100%;
+  text-align: left;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button.fila-producto:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: -2px;
+}
+
+.listado--seleccion .fab,
+.listado--seleccion::after {
+  display: none;
+}
+
+/* Hueco al final con el alto de la barra; con el error a la vista, la barra crece. */
+.listado--seleccion {
+  padding-bottom: calc(48px + 2 * var(--espacio-3) + var(--espacio-4));
+}
+
+.listado--seleccion:has(.seleccion__error:not([hidden])) {
+  padding-bottom: calc(48px + 2 * var(--espacio-3) + var(--espacio-4) + 56px);
+}
+
+.listado--eliminando .lista-productos,
+.listado--eliminando .seleccion__acciones {
+  opacity: 0.55;
+}
+
+.seleccion__barra {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 11;
+  padding: var(--espacio-3) calc(var(--espacio-4) + env(safe-area-inset-right)) calc(var(--espacio-3) + env(safe-area-inset-bottom)) calc(var(--espacio-4) + env(safe-area-inset-left));
+  border-top: 1px solid var(--color-borde);
+  background: var(--color-fondo);
+}
+
+.seleccion__acciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-3);
+}
+
+.seleccion__acciones .btn {
+  padding: 0 var(--espacio-2);
+}
+
+.seleccion__error {
+  margin-bottom: var(--espacio-2);
+  color: var(--color-urgencia-rojo-texto);
+  font-size: var(--texto-fecha);
 }
 
 /* Color de texto de cada nivel de urgencia (contraste AA sobre blanco). */
@@ -2337,7 +2439,8 @@ button.detalle__foto:focus-visible {
   background: var(--color-fondo-input);
 }
 
-.articulo__casilla {
+/* Casilla de Compra y del modo selección del Listado: la marca aria-checked de su fila. */
+.casilla {
   flex: none;
   display: flex;
   align-items: center;
@@ -2349,15 +2452,19 @@ button.detalle__foto:focus-visible {
   color: var(--color-sobre-primario);
 }
 
-.articulo--comprado .articulo__casilla {
+[aria-checked="true"] > .casilla {
   border-color: var(--color-primario);
   background: var(--color-primario);
 }
 
-.articulo__casilla svg {
+.casilla svg {
   width: 14px;
   height: 14px;
   stroke-width: 3;
+}
+
+[aria-checked="false"] > .casilla svg {
+  visibility: hidden;
 }
 
 .articulo__cuerpo {

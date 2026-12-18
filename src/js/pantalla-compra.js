@@ -92,7 +92,7 @@ export function crearPantallaCompra({
           enFila(() => alternar(articulo.id));
         },
       },
-      el('span', { class: 'articulo__casilla', 'aria-hidden': 'true' }, comprado && icono(ICONOS.check)),
+      el('span', { class: 'casilla', 'aria-hidden': 'true' }, comprado && icono(ICONOS.check)),
       el('span', { class: 'articulo__cuerpo' },
         el('span', { class: 'articulo__nombre', text: articulo.nombre }),
         !comprado && el('span', { class: 'articulo__autor', text: `Añadido por ${autor(articulo.anadidoPor, sesion)}` }),

@@ -702,3 +702,73 @@ prueba('Migrar desde la versión 3', async () => {
   await storage.guardarArticulo(articulo('Pan'));
   igual((await storage.listarCompra()).length, 1);
 });
+
+// ---------- Baja de varios productos (eliminar-varios) ----------
+
+async function tresProductos() {
+  const creados = [];
+  for (const nombre of ['Leche', 'Pan', 'Queso']) creados.push(await storage.crearProducto({ ...MINIMO, nombre }));
+  return creados;
+}
+
+prueba('Baja de varios a la vez', async () => {
+  const [leche, pan] = await tresProductos();
+  const { avisos, dejar } = escucharCambios();
+  try {
+    await storage.eliminarProductos([leche.id, pan.id]);
+    igual(avisos.length, 1, 'un único aviso');
+  } finally {
+    dejar();
+  }
+  igualProfundo((await storage.listarProductos()).map((p) => p.nombre), ['Queso']);
+  for (const antes of [leche, pan]) {
+    const registro = await leerDirecto(antes.id);
+    igual(registro.eliminado, true);
+    verdadero(registro.actualizado > antes.actualizado, 'con un actualizado nuevo');
+  }
+});
+
+prueba('Fallo a mitad de la baja', async () => {
+  const productos = await tresProductos();
+  const { avisos, dejar } = escucharCambios();
+  const original = IDBObjectStore.prototype.put;
+  let escrituras = 0;
+  IDBObjectStore.prototype.put = function put(...args) {
+    escrituras += 1;
+    if (escrituras === 2) throw new Error('fallo simulado');
+    return original.apply(this, args);
+  };
+  try {
+    await rechaza(storage.eliminarProductos(productos.map((p) => p.id)), storage.ErrorAlmacenamiento);
+    igual(escrituras, 2, 'falla en la segunda escritura');
+    igual(avisos.length, 0);
+  } finally {
+    IDBObjectStore.prototype.put = original;
+    dejar();
+  }
+  igual((await storage.listarProductos()).length, 3, 'no se elimina ninguno');
+});
+
+prueba('Productos ya eliminados', async () => {
+  const [leche, pan] = await tresProductos();
+  await storage.eliminarProducto(pan.id);
+  const antes = await leerDirecto(pan.id);
+  await storage.eliminarProductos([leche.id, pan.id, 'no-existe']);
+  igualProfundo((await storage.listarProductos()).map((p) => p.nombre), ['Queso']);
+  igualProfundo(await leerDirecto(pan.id), antes, 'conserva su actualizado');
+  igual(await leerDirecto('no-existe'), undefined);
+});
+
+prueba('Nada que eliminar', async () => {
+  const [leche] = await tresProductos();
+  await storage.eliminarProducto(leche.id);
+  const { avisos, dejar } = escucharCambios();
+  try {
+    await storage.eliminarProductos([leche.id]);
+    await storage.eliminarProductos([]);
+    igual(avisos.length, 0);
+  } finally {
+    dejar();
+  }
+  igual((await storage.listarProductos()).length, 2);
+});
