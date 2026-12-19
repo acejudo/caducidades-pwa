@@ -31,7 +31,9 @@ describe('app-navigation: sin barra inferior', () => {
   });
 
   test('Sin flecha en pantallas principales', () => {
+    assert.doesNotMatch(opcionesDe('/hoy'), /padre:/);
     assert.doesNotMatch(opcionesDe('/listado'), /padre:/);
+    assert.doesNotMatch(opcionesDe('/compra'), /padre:/);
     assert.doesNotMatch(opcionesDe('/login'), /padre:/);
   });
 });
@@ -54,6 +56,41 @@ test('cada ruta usa una pantalla que existe', () => {
   const definidas = [...bloque.matchAll(/^ {2}(\w+): /gm)].map((m) => m[1]);
   assert.ok(usadas.length > 5);
   for (const nombre of usadas) assert.ok(definidas.includes(nombre), `ui.js no define pantallas.${nombre}`);
+});
+
+// ---------- Hoy (pagina-hoy) ----------
+
+test('Acceso directo a Hoy', () => {
+  const opciones = opcionesDe('/hoy');
+  assert.match(opciones, /titulo: 'Caducidades'/);
+  assert.match(opciones, /render: pantallas\.hoy/);
+});
+
+test('Hoy sin sesión', () => {
+  assert.match(app, /return path === '\/login' \? true : '\/login';/);
+});
+
+test('Icono en Hoy', () => {
+  assert.match(opcionesDe('/hoy'), /mostrarSincronizacion: true/);
+});
+
+test('Apertura sin ruta', async () => {
+  const { RUTA_POR_DEFECTO } = await import('../src/js/router.js');
+  assert.equal(RUTA_POR_DEFECTO, '/hoy');
+});
+
+test('Abrir Login con sesión', () => {
+  assert.match(app, /if \(sesionActual\(\)\) return path === '\/login' \? RUTA_POR_DEFECTO : true;/);
+});
+
+test('Email autorizado: tras entrar se muestra Hoy', () => {
+  assert.match(ui, /iniciarSincronizacion\(\);\s*reemplazar\(RUTA_POR_DEFECTO\);/);
+});
+
+test('la app instalada empieza en Hoy y sigue siendo la misma', () => {
+  const manifest = JSON.parse(leer('src/manifest.json'));
+  assert.equal(manifest.start_url, './#/hoy');
+  assert.equal(manifest.id, './');
 });
 
 // ---------- Compra (lista-compra) ----------

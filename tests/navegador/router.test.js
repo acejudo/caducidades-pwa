@@ -98,3 +98,26 @@ prueba('volver() sigue igual tras una capa', () => conRouter(async (v) => {
   v.router.volver();
   await hasta(() => v.pantallas.at(-1) === '/listado', 'Listado');
 }));
+
+prueba('Instalada antes del cambio: Atrás no lleva a Listado', async () => {
+  const marco = document.createElement('iframe');
+  Object.assign(marco.style, { position: 'absolute', left: '-10000px' });
+  marco.src = './router-marco.html?instalada#/listado';
+  document.body.append(marco);
+  const v = marco.contentWindow;
+  try {
+    await hasta(() => v.router, 'carga del router');
+    igualProfundo([...v.pantallas], ['/hoy'], 'no llega a pintar Listado');
+    igual(v.location.hash, '#/hoy');
+    v.router.navegar('/listado');
+    await hasta(() => v.pantallas.at(-1) === '/listado', 'Listado');
+    v.router = null;
+    v.location.reload();
+    await hasta(() => v.router, 'recarga');
+    igual(v.pantallas.at(-1), '/listado', 'al recargar sigue en Listado');
+    v.history.back();
+    await hasta(() => v.pantallas.at(-1) === '/hoy', 'Atrás vuelve a Hoy');
+  } finally {
+    marco.remove();
+  }
+});

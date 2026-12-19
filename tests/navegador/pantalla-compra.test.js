@@ -347,7 +347,7 @@ const pestanasDe = (raiz) => [...raiz.querySelectorAll('.pestanas-inicio a')];
 
 prueba('Volver a Caducidades', async () => {
   const raiz = await montar();
-  const [caducidades, compraPestana] = pestanasDe(raiz);
+  const [, caducidades, compraPestana] = pestanasDe(raiz);
   igual(caducidades.getAttribute('href'), '#/listado');
   igual(compraPestana.getAttribute('aria-current'), 'page');
   igual(caducidades.hasAttribute('aria-current'), false);
@@ -358,18 +358,18 @@ prueba('Contador', async () => {
   for (const n of ['Leche', 'Pan', 'Sal', 'Café']) await guardar(articulo(n));
   for (const n of ['Huevos', 'Té']) await guardar(compra.comprar(articulo(n)));
   const raiz = await montar();
-  igual(texto(pestanasDe(raiz)[1]), 'Compra · 4');
+  igual(texto(pestanasDe(raiz)[2]), 'Compra · 4');
 });
 
 prueba('Contador al marcar', async () => {
   await guardar(articulo('Leche'));
   await guardar(articulo('Pan'));
   const raiz = await montar();
-  igual(texto(pestanasDe(raiz)[1]), 'Compra · 2');
+  igual(texto(pestanasDe(raiz)[2]), 'Compra · 2');
   await tocarFila(raiz, 'Leche');
-  igual(texto(pestanasDe(raiz)[1]), 'Compra · 1');
+  igual(texto(pestanasDe(raiz)[2]), 'Compra · 1');
   await anadir(raiz, 'Sal');
-  igual(texto(pestanasDe(raiz)[1]), 'Compra · 2');
+  igual(texto(pestanasDe(raiz)[2]), 'Compra · 2');
 });
 
 prueba('Abrir Ajustes desde Compra', async () => {

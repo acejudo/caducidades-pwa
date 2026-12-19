@@ -3,11 +3,12 @@
 
 import { el, icono, vaciar } from './utils.js';
 import { ICONOS } from './iconos.js';
+import { crearPantallaHoy } from './hoy.js';
 import { crearPantallaListado } from './listado.js';
 import { crearPantallaFormulario } from './formulario.js';
 import { crearPantallaElegirFoto } from './elegir-foto.js';
 import { crearPantallaDetalle } from './detalle.js';
-import { volver, reemplazar } from './router.js';
+import { volver, reemplazar, RUTA_POR_DEFECTO } from './router.js';
 import {
   sesionActual, iniciarSesion, cerrarSesion, cargarGoogle, tokenVigente, renovarToken, olvidarToken, esEmailAutorizado,
   vigilarOtrasVentanas,
@@ -65,7 +66,7 @@ const $contenido = () => document.getElementById('contenido');
 // Pinta la pantalla del destino devuelto por el router.
 export function mostrar({ ruta, path, params }) {
   // Una pantalla devuelve su elemento o { elemento, accionCabecera, antesDeVolver }: la
-  // acción (el acceso a Ajustes del Listado o la papelera de Editar producto) va a la
+  // acción (el acceso a Ajustes del inicio o la papelera de Editar producto) va a la
   // derecha, y `antesDeVolver` decide si la flecha puede salir (app-navigation, "Volver
   // con cambios sin guardar").
   const resultado = ruta.render({ params });
@@ -154,7 +155,7 @@ function pantallaLogin() {
     if (resultado.ok) {
       // Token recién obtenido: la primera sincronización es automática.
       iniciarSincronizacion();
-      reemplazar('/listado');
+      reemplazar(RUTA_POR_DEFECTO);
       return;
     }
     reintentar = resultado.motivo === 'error';
@@ -196,6 +197,11 @@ function pantallaAjustes() {
 
 export const pantallas = {
   login: pantallaLogin,
+
+  hoy: () => {
+    const { elemento, accionCabecera } = crearPantallaHoy({ sincronizador });
+    return { elemento, accionCabecera };
+  },
 
   listado: () => {
     const { elemento, accionCabecera } = crearPantallaListado({ sincronizador });

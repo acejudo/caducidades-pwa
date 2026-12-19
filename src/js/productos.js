@@ -317,33 +317,3 @@ export function agruparPorSeccion(lista, hoy = new Date()) {
   }
   return grupos.filter((grupo) => grupo.productos.length > 0);
 }
-
-// ---------- Productos urgentes (expiry-alerts) ----------
-
-const productosTexto = (n) => `${n} ${n === 1 ? 'producto' : 'productos'}`;
-const caducados = (n) => (n === 1 ? 'caducado' : 'caducados');
-const A_PUNTO = 'a punto de caducar';
-
-// Resumen de los productos urgentes (nivel rojo: caducados o que caducan en
-// URGENCIA.rojoMaxDias días o menos) para el aviso del Listado, o null si no hay ninguno.
-// { caducados, proximos, texto, filtro }: `filtro` es el de destino al tocar el aviso.
-export function resumirUrgentes(lista, hoy = new Date()) {
-  let vencidos = 0;
-  let proximos = 0;
-  for (const producto of lista) {
-    if (producto.eliminado) continue;
-    const dias = diasRestantes(producto.fechaCaducidad, hoy);
-    if (dias < 0) vencidos += 1;
-    else if (dias <= URGENCIA.rojoMaxDias) proximos += 1;
-  }
-  if (vencidos === 0 && proximos === 0) return null;
-
-  // Textos cortos para que el aviso quepa en dos líneas (pulido-final, design.md §2). "A
-  // punto de caducar" son los próximos URGENCIA.rojoMaxDias días (lo explica Ajustes).
-  let texto;
-  if (vencidos === 0) texto = `${productosTexto(proximos)} ${A_PUNTO}`;
-  else if (proximos === 0) texto = `${productosTexto(vencidos)} ${caducados(vencidos)}`;
-  else texto = `${productosTexto(vencidos)} ${caducados(vencidos)} y ${proximos} ${A_PUNTO}`;
-
-  return { caducados: vencidos, proximos, texto, filtro: vencidos > 0 ? 'caducadas' : 'pronto' };
-}

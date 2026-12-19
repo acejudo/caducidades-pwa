@@ -795,139 +795,14 @@ prueba('Foto real todavía no disponible', async () => {
   });
 });
 
-// ---------- Aviso de caducidad (expiry-alerts) ----------
+// ---------- Sin aviso de caducidad: lo sustituye Hoy (pagina-hoy) ----------
 
-const modAvisos = await import('../../src/js/avisos.js').catch(() => ({}));
-
-// Avisos activados (o no) con el cierre real del módulo, que dura hasta reiniciarAvisos
-// (una apertura nueva de la app).
-function avisosDePrueba({ activado = true } = {}) {
-  return { activado: () => activado, cerrado: modAvisos.avisoCerrado, cerrar: modAvisos.cerrarAviso };
-}
-
-async function montarConAviso(opciones = {}) {
-  return montar({ avisos: avisosDePrueba(), ...opciones });
-}
-
-const avisoDe = (raiz) => raiz.querySelector('.aviso-caducidad');
-const avisoVisible = (raiz) => Boolean(avisoDe(raiz) && !avisoDe(raiz).hidden);
-const textoAviso = (raiz) => avisoDe(raiz)?.querySelector('.aviso-caducidad__texto')?.textContent.trim() ?? null;
-const filtroActivo = (raiz) => raiz.querySelector('[role="tab"][aria-selected="true"] .pestana__nombre')?.textContent.trim();
-
-prueba('Aviso: Solo próximos', async () => {
-  modAvisos.reiniciarAvisos();
-  await crearConDias(0, 1, 2, 9);
-  const raiz = await montarConAviso();
-  verdadero(avisoVisible(raiz), 'falta el aviso');
-  igual(textoAviso(raiz), '3 productos a punto de caducar');
-  const pestanas = raiz.querySelector('[role="tablist"]');
-  verdadero(pestanas.compareDocumentPosition(avisoDe(raiz)) & Node.DOCUMENT_POSITION_FOLLOWING, 'el aviso va después de las pestañas');
-  verdadero(avisoDe(raiz).compareDocumentPosition(raiz.querySelector('.lista-productos')) & Node.DOCUMENT_POSITION_FOLLOWING, 'y antes de la lista');
-});
-
-prueba('Aviso: Caducados y próximos', async () => {
-  modAvisos.reiniciarAvisos();
+prueba('el Listado no avisa de los caducados', async () => {
   await crearConDias(-2, -1, 0, 5);
-  const raiz = await montarConAviso();
-  igual(textoAviso(raiz), '2 productos caducados y 1 a punto de caducar');
-});
-
-prueba('Aviso: Nada urgente', async () => {
-  modAvisos.reiniciarAvisos();
-  await crearConDias(3, 10);
-  const raiz = await montarConAviso();
-  igual(avisoVisible(raiz), false);
-});
-
-prueba('Aviso: Listado vacío', async () => {
-  modAvisos.reiniciarAvisos();
-  const raiz = await montarConAviso();
-  igual(avisoVisible(raiz), false);
-  verdadero(raiz.querySelector('.listado__vacio'), 'se ve el estado vacío');
-});
-
-prueba('Tocar el aviso: Con caducados', async () => {
-  modAvisos.reiniciarAvisos();
-  await crearConDias(-1, 0, 1, 8);
-  const raiz = await montarConAviso();
-  avisoDe(raiz).querySelector('.aviso-caducidad__ver').click();
-  igual(filtroActivo(raiz), 'Caducados');
-  igualProfundo(nombres(raiz), ['En -1']);
-});
-
-prueba('Tocar el aviso: Solo próximos', async () => {
-  modAvisos.reiniciarAvisos();
-  await crearConDias(1, 8);
-  const raiz = await montarConAviso();
-  avisoDe(raiz).querySelector('.aviso-caducidad__ver').click();
-  igual(filtroActivo(raiz), 'Esta semana');
-});
-
-prueba('Cerrar y volver al Listado', async () => {
-  modAvisos.reiniciarAvisos();
-  await crearConDias(-1);
-  let raiz = await montarConAviso();
-  avisoDe(raiz).querySelector('button[aria-label="Cerrar aviso"]').click();
-  igual(avisoVisible(raiz), false, 'se cierra');
-  raiz = await montarConAviso(); // vuelve al Listado desde otra pantalla
-  igual(avisoVisible(raiz), false, 'sigue cerrado');
-  simularVuelta();
-  igual(avisoVisible(raiz), false, 'tampoco vuelve al recalcular');
-});
-
-prueba('Volver a abrir la app', async () => {
-  modAvisos.reiniciarAvisos();
-  await crearConDias(-1);
-  let raiz = await montarConAviso();
-  avisoDe(raiz).querySelector('button[aria-label="Cerrar aviso"]').click();
-  modAvisos.reiniciarAvisos(); // la app se cierra y se vuelve a abrir
-  raiz = await montarConAviso();
-  verdadero(avisoVisible(raiz), 'el aviso vuelve');
-});
-
-prueba('Desactivar los avisos', async () => {
-  modAvisos.reiniciarAvisos();
-  await crearConDias(-1, 0);
-  const raiz = await montar({ avisos: avisosDePrueba({ activado: false }) });
-  igual(avisoVisible(raiz), false);
-});
-
-prueba('Aviso: Al día siguiente', async () => {
-  modAvisos.reiniciarAvisos();
-  await crearConDias(3);
-  let fecha = HOY_FIJO;
-  const raiz = await montarConAviso({ hoy: () => fecha });
-  igual(avisoVisible(raiz), false, 'a 3 días no es urgente');
-  fecha = new Date(2026, 10, 18, 8, 0);
-  simularVuelta();
-  verdadero(avisoVisible(raiz), 'al día siguiente sí');
-  igual(textoAviso(raiz), '1 producto a punto de caducar');
-});
-
-prueba('Aviso oculto en el estado de error', async () => {
-  modAvisos.reiniciarAvisos();
-  const raiz = await montarConAviso({ listar: async () => { throw new storage.ErrorAlmacenamiento('fallo'); } });
-  igual(avisoVisible(raiz), false);
-});
-
-prueba('Eliminar el último urgente', async () => {
-  modAvisos.reiniciarAvisos();
-  await storage.crearProducto({ nombre: 'Leche', fechaCaducidad: dentroDe(1) });
-  await storage.crearProducto({ nombre: 'Arroz', fechaCaducidad: dentroDe(30) });
-  const raiz = await montarConGestos({ avisos: avisosDePrueba() });
-  verdadero(avisoVisible(raiz), 'el aviso cuenta Leche');
-  const tarjeta = tarjetaDe(raiz, 'Leche');
-  deslizarTarjeta(tarjeta, -150);
-  botonEliminar(tarjeta).click();
-  await esperarA(() => !tarjetaDe(raiz, 'Leche'));
-  igual(avisoVisible(raiz), false, 'el aviso desaparece');
-});
-
-prueba('el Listado con aviso no deja texto suelto', async () => {
-  modAvisos.reiniciarAvisos();
-  await crearConDias(-1);
-  const raiz = await montarConAviso();
-  verdadero(!/\b(false|null|undefined)\b/.test(raiz.textContent), 'texto false/null/undefined');
+  const raiz = await montar();
+  igual(raiz.querySelector('.aviso-caducidad'), null);
+  igual(raiz.querySelector('[aria-label="Cerrar aviso"]'), null);
+  verdadero(!raiz.textContent.includes('a punto de caducar'), 'sin el texto del aviso');
 });
 
 // ---------- Aviso de cambios sin sincronizar en el Listado (pulido-final) ----------
@@ -942,13 +817,12 @@ function sincronizadorFalsoListado(inicial = {}) {
   };
 }
 
-prueba('el aviso de sincronización va antes del de caducidad', async () => {
-  modAvisos.reiniciarAvisos();
+prueba('el aviso de sincronización va antes de la lista', async () => {
   await crearConDias(-1);
-  const raiz = await montarConAviso({ sincronizador: sincronizadorFalsoListado() });
+  const raiz = await montar({ sincronizador: sincronizadorFalsoListado() });
   const avisoSync = raiz.querySelector('.aviso-sincronizacion');
   verdadero(avisoSync && !avisoSync.hidden, 'falta el aviso de sincronización');
-  verdadero(avisoSync.compareDocumentPosition(avisoDe(raiz)) & Node.DOCUMENT_POSITION_FOLLOWING, 'va antes del de caducidad');
+  verdadero(avisoSync.compareDocumentPosition(raiz.querySelector('.lista-productos')) & Node.DOCUMENT_POSITION_FOLLOWING, 'va antes de la lista');
 });
 
 prueba('sin sincronizador no hay aviso de sincronización', async () => {
@@ -957,42 +831,6 @@ prueba('sin sincronizador no hay aviso de sincronización', async () => {
 });
 
 // ---------- Pulido: aviso corto, carga y aviso breve al eliminar (pulido-final) ----------
-
-// Zona con el ancho útil del móvil: 390 px menos el margen lateral de la app (16 px).
-const zonaMovil = document.createElement('div');
-zonaMovil.style.cssText = 'position:absolute; left:-10000px; top:0; width:390px; padding:0 16px; box-sizing:border-box;';
-document.body.append(zonaMovil);
-
-// Número de líneas que ocupa el texto de un elemento (por las cajas de cada línea).
-function lineasDe(elemento) {
-  const rango = document.createRange();
-  rango.selectNodeContents(elemento);
-  return new Set([...rango.getClientRects()].map((caja) => Math.round(caja.top))).size;
-}
-
-function productoDePrueba(i, dias) {
-  return { id: `p${i}`, nombre: `Producto ${i}`, fechaCaducidad: dentroDe(dias), cantidad: 1, unidad: 'ud', categoria: 'Nevera', foto: { tipo: 'ninguna', valor: null }, eliminado: false };
-}
-
-prueba('Cabe en dos líneas', async () => {
-  await cargarEstilosApp();
-  modAvisos.reiniciarAvisos();
-  const lista = [
-    ...Array.from({ length: 12 }, (_, i) => productoDePrueba(i, -1)),
-    ...Array.from({ length: 10 }, (_, i) => productoDePrueba(12 + i, 1)),
-  ];
-  const pantalla = listado.crearPantallaListado({ hoy: () => HOY_FIJO, listar: async () => lista, avisos: avisosDePrueba() });
-  zonaMovil.replaceChildren(pantalla.elemento);
-  try {
-    await pantalla.cargado;
-    const textoAvisoMovil = pantalla.elemento.querySelector('.aviso-caducidad__texto');
-    igual(textoAvisoMovil.textContent, '12 productos caducados y 10 a punto de caducar');
-    const lineas = lineasDe(textoAvisoMovil);
-    verdadero(lineas <= 2, `ocupa ${lineas} líneas`);
-  } finally {
-    zonaMovil.replaceChildren();
-  }
-});
 
 prueba('Lectura lenta en el Listado', async () => {
   let terminar;
@@ -1116,7 +954,7 @@ async function guardarCompra(pendientes, comprados = 0) {
 prueba('Ir a Compra', async () => {
   await guardarCompra(6);
   const raiz = await montar();
-  const [caducidades, compra] = pestanasDe(raiz);
+  const [, caducidades, compra] = pestanasDe(raiz);
   igual(textoPestana(caducidades), 'Caducidades');
   igual(caducidades.getAttribute('aria-current'), 'page');
   igual(textoPestana(compra), 'Compra · 6');
@@ -1129,12 +967,12 @@ prueba('Ir a Compra', async () => {
 prueba('Contador (Listado)', async () => {
   await guardarCompra(4, 2);
   const raiz = await montar();
-  igual(textoPestana(pestanasDe(raiz)[1]), 'Compra · 4');
+  igual(textoPestana(pestanasDe(raiz)[2]), 'Compra · 4');
 });
 
 prueba('pestaña sin número si falla la lectura', async () => {
   const raiz = await montar({ contarPendientes: async () => { throw new Error('roto'); } });
-  igual(textoPestana(pestanasDe(raiz)[1]), 'Compra');
+  igual(textoPestana(pestanasDe(raiz)[2]), 'Compra');
   verdadero(!/\b(false|null|undefined|NaN)\b/.test(raiz.textContent), 'sin texto suelto');
 });
 

@@ -5,7 +5,7 @@
 // de la app hay detrás de ella. Así `volver()` sabe si `history.back()` se queda
 // dentro de la app o si debe ir a la ruta padre.
 
-export const RUTA_POR_DEFECTO = '/listado';
+export const RUTA_POR_DEFECTO = '/hoy';
 
 const rutas = [];
 let guard = null;
@@ -81,6 +81,19 @@ function alCambiarPaso() {
 // recargar), retrocede uno: si no, el siguiente Atrás no haría nada.
 function descartarCapa() {
   if (history.state?.capa && !capa) history.back();
+}
+
+// La app instalada antes de que existiera Hoy conserva #/listado como dirección de inicio
+// (app-navigation, "Apertura de la app instalada"). Devuelve la ruta a la que ir, o null: solo
+// al abrirla desde su icono, no al recargar (esa entrada ya tiene estado) ni en el navegador.
+export function rutaDeApertura({ hash, estado, instalada }) {
+  return instalada && hash === '#/listado' && estado?.profundidad == null ? RUTA_POR_DEFECTO : null;
+}
+
+// Se llama antes de `iniciar`. Sustituye la entrada del historial: Atrás no lleva a Listado.
+export function abrirEnInicio({ instalada = matchMedia('(display-mode: standalone)').matches } = {}) {
+  const ruta = rutaDeApertura({ hash: location.hash, estado: history.state, instalada });
+  if (ruta) history.replaceState(null, '', `#${ruta}`);
 }
 
 export function iniciar(callback) {

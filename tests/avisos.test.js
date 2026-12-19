@@ -15,7 +15,7 @@ test('la comprobación detecta un uso de notificaciones', () => {
   assert.deepEqual(conNotificaciones({
     'a.js': 'await Notification.requestPermission();',
     'b.js': 'registro.pushManager.subscribe()',
-    'c.js': 'const aviso = crearAvisoCaducidad();',
+    'c.js': 'const aviso = crearSeccionAvisos();',
   }), ['a.js', 'b.js']);
 });
 

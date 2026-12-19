@@ -28,6 +28,7 @@ No se publicará en ninguna tienda de aplicaciones.
 | Alta de producto                 | Crear un nuevo producto con todos sus datos                                 |
 | Modificación de producto         | Editar cualquier campo de un producto existente                             |
 | Baja de producto                 | Eliminar un producto                                                        |
+| Hoy                              | Página de inicio: qué caduca en los próximos días y pregunta por lo ya caducado |
 | Listado                          | Mostrar todos los productos ordenados por fecha de caducidad (más próximos primero) |
 | Indicadores de urgencia          | Colores visuales según proximidad a la caducidad                            |
 | Fotos predeterminadas            | Galería de imágenes genéricas de productos habituales                       |
@@ -119,10 +120,24 @@ No se publicará en ninguna tienda de aplicaciones.
 - Si el email no está en la lista de emails autorizados → se muestra mensaje “Acceso denegado” y se cierra la sesión
 - Solo después de un login exitoso con email autorizado se muestra el resto de la aplicación
 
-### 5.1 Listado (Pantalla principal)
+### 5.0 bis Hoy (página de inicio)
+
+- Ruta `#/hoy`. Es la que se abre al entrar, también en la app ya instalada. Cabecera con título “Caducidades”, icono de sincronización e icono de **Ajustes**, sin flecha
+- Arriba, las pestañas del inicio: **Hoy**, **Caducidades** (el Listado) y **Compra · N** (lo que falta por comprar)
+- **Pregunta por los caducados** (si hay productos con fecha anterior a hoy por los que no se ha respondido hoy):
+  - Salen marcados, los más antiguos primero; se desmarcan los que se quieren conservar
+  - “Eliminar (N)” elimina los marcados con una sola confirmación, y lo que se deja sin marcar queda conservado
+  - “Los conservo” no elimina nada. En su lugar queda una línea con “Mañana vuelvo a preguntar” y “Revisar”. Lo conservado se guarda solo en ese dispositivo
+  - Con más de 4, se ven 4 y “Ver los N demás”; nunca se elimina lo que no se ve
+- **Tira de 7 días** desde hoy, con cuántos productos caducan cada día y el color de su urgencia. Tocar un día muestra solo ese día (otro toque lo quita) y las flechas pasan de semana
+- Productos agrupados por día, con foto, nombre y sitio. Tocar uno abre su Detalle
+- Si no caduca nada: “Nada caduca esta semana” y cuál es lo siguiente
+- Mismo botón flotante “Añadir” que el Listado
+
+### 5.1 Listado
 
 - Cabecera con título “Caducidades”, icono de estado de sincronización e icono de **Ajustes**
-- Arriba, las pestañas del inicio: **Caducidades** (esta pantalla) y **Compra · N** (lo que falta por comprar), que abre la lista de la compra
+- Arriba, las pestañas del inicio, con **Caducidades** seleccionada
 - Buscador “Buscar producto”: filtra por nombre mientras se escribe, sin distinguir mayúsculas ni acentos, junto con el filtro activo. No se conserva al salir del Listado
 - Filtros con contador: Todos · N | Caducados · N | Esta semana · N (hoy y los próximos 7 días). Los contadores no dependen de la búsqueda
 - Lista agrupada en secciones con su cabecera y su número de productos: **Caducados**, **Esta semana** y **Más adelante** (solo las que tienen productos), ordenada por `fechaCaducidad` ascendente dentro de cada una
@@ -204,12 +219,12 @@ En un móvil de 390×740 el alta y la edición caben enteras sin hacer scroll.
 - Estado de sincronización con Google Drive
 - Cuenta de Google conectada (email)
 - Botón “Sincronizar ahora”
-- Opción "Avisar de lo que caduca pronto" (activada por defecto, guardada en cada dispositivo): al abrir la app, el Listado muestra un aviso con los productos caducados o que caducan en los próximos 2 días, que lleva al filtro correspondiente y se puede cerrar hasta la siguiente apertura. Es un aviso **dentro de la app**: sin notificaciones del sistema ni permisos, porque una PWA sin servidor de *push* no puede avisar con la app cerrada.
+- Opción "Preguntar por los caducados" (activada por defecto, guardada en cada dispositivo): decide si Hoy pregunta cada día por los productos caducados. Todo ocurre **dentro de la app**: sin notificaciones del sistema ni permisos, porque una PWA sin servidor de *push* no puede avisar con la app cerrada.
 - Fila **Plazos aprendidos (N)**: abre la pantalla para verlos, añadirlos, editarlos y borrarlos
 - Fila **Clave de Claude** ("Guardada" o "Sin clave"): abre la pantalla para guardar, probar y borrar la clave de la API de Claude. La clave se guarda solo en ese dispositivo, solo se envía a Claude y se borra al cerrar sesión
 - Botón **Cerrar sesión**
 
-Se abre con el icono de la cabecera del Listado y vuelve a él con la flecha. En un móvil de 390×740 Ajustes cabe entero sin hacer scroll.
+Se abre con el icono de la cabecera de Hoy, del Listado o de Compra, y la flecha vuelve a la pantalla anterior. En un móvil de 390×740 Ajustes cabe entero sin hacer scroll.
 
 ---
 

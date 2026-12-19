@@ -99,9 +99,9 @@ Jerarquía clara:
 - Campos opcionales poco usados, plegados tras una fila “Añadir …” con borde discontinuo
 
 ### 4.4 Navegación
-- Sin barra de navegación inferior: el inicio son dos pantallas, Listado y Compra, que se cambian con las pestañas de arriba
-- Pestañas del inicio: control segmentado a todo el ancho (fondo gris claro, la actual en blanco con sombra suave), con “Caducidades” y “Compra · N”, cada una de al menos 44 px de alto
-- Ajustes se abre con un icono en la cabecera del Listado o de Compra y las pantallas secundarias vuelven con la flecha de la cabecera
+- Sin barra de navegación inferior: el inicio son tres pantallas, Hoy, Listado y Compra, que se cambian con las pestañas de arriba
+- Pestañas del inicio: control segmentado a todo el ancho (fondo gris claro, la actual en blanco con sombra suave), con “Hoy”, “Caducidades” y “Compra · N”, cada una de al menos 44 px de alto
+- Ajustes se abre con un icono en la cabecera de Hoy, del Listado o de Compra y las pantallas secundarias vuelven con la flecha de la cabecera
 
 ---
 
@@ -114,7 +114,15 @@ Jerarquía clara:
 - Botón grande “Entrar con Google”
 - Fondo limpio (blanco o gris muy suave)
 
-### 5.1 Listado (Pantalla principal)
+### 5.0 bis Hoy (página de inicio)
+- Cabecera como la del Listado y pestañas del inicio (ver 4.4) con Hoy seleccionada
+- Pregunta por los caducados: bloque en rojo suave con el título en rojo oscuro y, dentro, una tarjeta blanca con una fila por producto: casilla de 22 px, foto, nombre y hace cuánto caducó. Debajo, “Los conservo” (secundario) y “Eliminar (N)” (peligro) a partes iguales
+- Tras conservar: una línea en gris claro con “Revisar” en azul a la derecha
+- Tira de 7 días: título y flechas en una fila, y siete columnas iguales con inicial, número y contador (píldora con el color suave de su urgencia). Hoy, con fondo azul suave y borde azul; el día elegido, oscuro con texto blanco
+- Lista por días: cabecera con el tiempo relativo en el color de su urgencia y la fecha en gris; filas como las del Listado, de una línea y con el sitio a la derecha
+- Sin caducidades: tarjeta en verde suave
+
+### 5.1 Listado
 - Cabecera con título + icono de sincronización + icono de Ajustes
 - Pestañas del inicio (ver 4.4), arriba del buscador
 - Buscador “Buscar producto”

@@ -1,5 +1,4 @@
-// Pruebas de src/js/avisos.js: preferencia de avisos, cierre en esta apertura, aviso del
-// Listado y sección de Ajustes. Spec: expiry-alerts.
+// Pruebas de src/js/avisos.js: preferencia de avisos y sección de Ajustes. Spec: expiry-alerts.
 import { prueba, antesDeCada, igual, igualProfundo, verdadero } from './runner.js';
 
 const avisos = await import('../../src/js/avisos.js').catch((error) => {
@@ -16,7 +15,6 @@ document.body.append(zona);
 
 antesDeCada(() => {
   try { window.localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento */ }
-  avisos.reiniciarAvisos?.();
   zona.replaceChildren();
 });
 
@@ -38,6 +36,12 @@ prueba('Preferencia conservada', () => {
   igual(avisos.preferenciaAvisos({ clave: CLAVE }).activado(), false, 'una instancia nueva lee lo guardado');
   avisos.preferenciaAvisos({ clave: CLAVE }).activar(true);
   igual(avisos.preferenciaAvisos({ clave: CLAVE }).activado(), true);
+});
+
+prueba('Valor de la versión anterior', () => {
+  // La clave y el formato son los del aviso del Listado.
+  window.localStorage.setItem(CLAVE, '{"activado":false}');
+  igual(avisos.preferenciaAvisos({ clave: CLAVE }).activado(), false);
 });
 
 prueba('un valor guardado que no se entiende cuenta como activado', () => {
@@ -78,76 +82,6 @@ prueba('avisosPorDefecto es una preferencia compartida', () => {
   verdadero(typeof avisos.avisosPorDefecto.activar === 'function');
 });
 
-// ---------- Cierre en esta apertura ----------
-
-prueba('cerrar el aviso dura hasta reiniciar (nueva apertura)', () => {
-  igual(avisos.avisoCerrado(), false);
-  avisos.cerrarAviso();
-  igual(avisos.avisoCerrado(), true);
-  avisos.reiniciarAvisos();
-  igual(avisos.avisoCerrado(), false);
-});
-
-// ---------- Aviso del Listado ----------
-
-const RESUMEN = Object.freeze({ caducados: 1, proximos: 2, texto: '1 producto ha caducado y 2 caducan hoy o en los próximos 2 días', filtro: 'caducadas' });
-
-function montarAviso() {
-  const llamadas = [];
-  const aviso = avisos.crearAvisoCaducidad({
-    alElegirFiltro: (filtro) => llamadas.push(['filtro', filtro]),
-    alCerrar: () => llamadas.push(['cerrar']),
-  });
-  zona.append(aviso.elemento);
-  return { aviso, llamadas };
-}
-const botonPrincipal = (raiz) => [...raiz.querySelectorAll('button')].find((b) => !b.getAttribute('aria-label'));
-const botonCerrar = (raiz) => raiz.querySelector('button[aria-label="Cerrar aviso"]');
-
-prueba('el aviso muestra el texto del resumen y "Ver"', () => {
-  const { aviso } = montarAviso();
-  aviso.actualizar(RESUMEN);
-  igual(aviso.elemento.hidden, false);
-  verdadero(aviso.elemento.textContent.includes(RESUMEN.texto), 'falta el texto');
-  verdadero(botonPrincipal(aviso.elemento)?.textContent.includes('Ver'), 'falta "Ver"');
-  igual(aviso.elemento.getAttribute('role'), 'status');
-  verdadero(aviso.elemento.querySelector('svg'), 'falta el icono');
-  sinTextoSuelto(aviso.elemento);
-});
-
-prueba('sin resumen el aviso se oculta', () => {
-  const { aviso } = montarAviso();
-  aviso.actualizar(RESUMEN);
-  aviso.actualizar(null);
-  igual(aviso.elemento.hidden, true);
-});
-
-prueba('el botón principal elige el filtro del resumen', () => {
-  const { aviso, llamadas } = montarAviso();
-  aviso.actualizar(RESUMEN);
-  botonPrincipal(aviso.elemento).click();
-  aviso.actualizar({ ...RESUMEN, caducados: 0, filtro: 'pronto' });
-  botonPrincipal(aviso.elemento).click();
-  igualProfundo(llamadas, [['filtro', 'caducadas'], ['filtro', 'pronto']]);
-});
-
-prueba('el botón "Cerrar aviso" llama a alCerrar', () => {
-  const { aviso, llamadas } = montarAviso();
-  aviso.actualizar(RESUMEN);
-  verdadero(botonCerrar(aviso.elemento), 'falta el botón Cerrar aviso');
-  botonCerrar(aviso.elemento).click();
-  igualProfundo(llamadas, [['cerrar']]);
-});
-
-prueba('los botones del aviso se pueden usar con el teclado', () => {
-  const { aviso } = montarAviso();
-  aviso.actualizar(RESUMEN);
-  for (const boton of aviso.elemento.querySelectorAll('button')) {
-    igual(boton.type, 'button');
-    verdadero(boton.tabIndex >= 0, 'enfocable');
-  }
-});
-
 // ---------- Sección de Ajustes ----------
 
 function preferenciaFalsa(valor) {
@@ -165,7 +99,7 @@ prueba('la sección "Avisos" tiene el interruptor activado por defecto', () => {
   igual(interruptor.type, 'checkbox');
   igual(interruptor.checked, true);
   const etiqueta = interruptor.closest('label') ?? elemento.querySelector(`label[for="${interruptor.id}"]`);
-  verdadero(etiqueta?.textContent.includes('Avisar de lo que caduca pronto'), 'falta la etiqueta');
+  verdadero(etiqueta?.textContent.includes('Preguntar por los caducados'), 'falta la etiqueta');
   sinTextoSuelto(elemento);
 });
 

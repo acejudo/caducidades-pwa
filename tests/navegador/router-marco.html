@@ -7,6 +7,10 @@
     import * as router from '../../src/js/router.js';
     window.pantallas = [];
     window.cierres = 0;
+    // ?instalada: como la app abierta desde su icono.
+    const abrir = router.abrirEnInicio;
+    if (new URLSearchParams(location.search).has('instalada')) abrir?.({ instalada: true });
+    router.registrar('/hoy', { titulo: 'Hoy' });
     router.registrar('/compra', { titulo: 'Compra' });
     router.registrar('/listado', { titulo: 'Listado' });
     router.registrar('/ajustes', { titulo: 'Ajustes', padre: '/listado' });

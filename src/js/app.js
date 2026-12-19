@@ -45,14 +45,15 @@ async function iniciarApp() {
 }
 
 async function arrancar(router, ui, auth) {
-  const { registrar, setGuard, iniciar } = router;
+  const { registrar, setGuard, abrirEnInicio, iniciar, RUTA_POR_DEFECTO } = router;
   const { mostrar, pantallas, iniciarSincronizacion } = ui;
   const { sesionActual, revalidarSesion } = auth;
 
   // Orden importante: las rutas estáticas antes que las de parámetro.
   registrar('/login', { titulo: 'Caducidades', mostrarCabecera: false, render: pantallas.login });
+  // Hoy, Listado y Compra son las pantallas de inicio (pestañas): sin flecha de volver.
+  registrar('/hoy', { titulo: 'Caducidades', mostrarSincronizacion: true, render: pantallas.hoy });
   registrar('/listado', { titulo: 'Caducidades', mostrarSincronizacion: true, render: pantallas.listado });
-  // Compra es la otra pantalla de inicio (pestañas): sin flecha de volver.
   registrar('/compra', { titulo: 'Compra', mostrarSincronizacion: true, render: pantallas.compra });
   registrar('/ticket', { titulo: 'Leer ticket', padre: '/listado', render: pantallas.ticket });
   registrar('/producto/nuevo', { titulo: 'Nuevo producto', padre: '/listado', render: pantallas.nuevo });
@@ -62,17 +63,18 @@ async function arrancar(router, ui, auth) {
   registrar('/producto/:id/editar/foto', { titulo: 'Elegir foto', padre: '/producto/:id/editar', render: pantallas.elegirFoto });
   registrar('/producto/:id/editar', { titulo: 'Editar producto', padre: '/producto/:id', render: pantallas.editar });
   registrar('/producto/:id', { titulo: 'Detalle del producto', padre: '/listado', render: pantallas.detalle });
-  // Ajustes se abre desde el icono de la cabecera de Listado y vuelve a él con la flecha.
+  // Ajustes se abre desde el icono de la cabecera del inicio y vuelve por el historial; su
+  // padre solo cuenta si se entra por URL.
   registrar('/ajustes', { titulo: 'Ajustes', padre: '/listado', render: pantallas.ajustes });
   registrar('/ajustes/plazos', { titulo: 'Plazos aprendidos', padre: '/ajustes', render: pantallas.plazos });
   registrar('/ajustes/clave', { titulo: 'Clave de Claude', padre: '/ajustes', render: pantallas.clave });
 
   await revalidarSesion();
 
-  // Sin sesión solo se permite Login; con sesión, Login lleva a Listado. Login nunca
+  // Sin sesión solo se permite Login; con sesión, Login lleva a Hoy. Login nunca
   // se redirige a sí mismo, así que no puede haber bucles.
   setGuard(({ path }) => {
-    if (sesionActual()) return path === '/login' ? '/listado' : true;
+    if (sesionActual()) return path === '/login' ? RUTA_POR_DEFECTO : true;
     return path === '/login' ? true : '/login';
   });
 
@@ -80,6 +82,7 @@ async function arrancar(router, ui, auth) {
   // sincroniza sola si el token sigue vigente; si no, espera a un toque).
   if (sesionActual()) iniciarSincronizacion();
 
+  abrirEnInicio();
   iniciar(mostrar);
 }
 

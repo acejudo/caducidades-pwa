@@ -78,7 +78,7 @@ const ESPACIO_4 = 16;
 prueba('Ajustes muestra sus secciones y Cerrar sesión', async () => {
   const { elemento } = await montar();
   const t = texto(elemento);
-  for (const parte of ['Sincronización', 'Avisos', 'Cuenta', 'Prueba', 'prueba@example.com', 'Cerrar sesión']) {
+  for (const parte of ['Sincronización', 'Avisos', 'Preguntar por los caducados', 'Cuenta', 'Prueba', 'prueba@example.com', 'Cerrar sesión']) {
     verdadero(t.toLowerCase().includes(parte.toLowerCase()), `falta "${parte}"`);
   }
   verdadero(!/\b(false|null|undefined)\b/.test(t), 'sin texto suelto');

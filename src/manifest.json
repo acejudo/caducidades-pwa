@@ -5,7 +5,7 @@
   "lang": "es",
   "dir": "ltr",
   "id": "./",
-  "start_url": "./#/listado",
+  "start_url": "./#/hoy",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

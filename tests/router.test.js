@@ -19,3 +19,23 @@ test('Porcentaje mal formado', () => {
 test('una ruta bien codificada se sigue decodificando', () => {
   assert.equal(router.encontrar('/producto/caf%C3%A9')?.params.id, 'café');
 });
+
+// ---------- Apertura de la app instalada ----------
+
+const apertura = (datos) => router.rutaDeApertura({ hash: '#/listado', estado: null, instalada: true, ...datos });
+
+test('Instalada antes del cambio', () => {
+  assert.equal(apertura(), '/hoy');
+});
+
+test('Recargar en Listado', () => {
+  assert.equal(apertura({ estado: { profundidad: 0 } }), null);
+});
+
+test('Listado desde el navegador', () => {
+  assert.equal(apertura({ instalada: false }), null);
+});
+
+test('la apertura en otra dirección no cambia', () => {
+  for (const hash of ['', '#/hoy', '#/compra', '#/producto/abc']) assert.equal(apertura({ hash }), null, hash);
+});

@@ -1,5 +1,5 @@
-// Pestañas del inicio, «Caducidades» y «Compra · N», y el acceso a Ajustes de la cabecera
-// de esas dos pantallas. Spec: app-navigation ("Pestañas del inicio" y "Acceso a Ajustes").
+// Pestañas del inicio, «Hoy», «Caducidades» y «Compra · N», y el acceso a Ajustes de la
+// cabecera de esas tres pantallas. Spec: app-navigation ("Pestañas del inicio" y "Acceso a Ajustes").
 // Son enlaces y no role="tab": cada una cambia de ruta en lugar de mostrar un panel.
 
 import { listarCompra } from './storage.js';
@@ -8,7 +8,7 @@ import { el, icono } from './utils.js';
 
 const contarPorDefecto = async () => (await listarCompra()).filter((a) => !a.comprado).length;
 
-// `actual`: 'caducidades' | 'compra'. Con `contarPendientes` lee el número al crearse; si
+// `actual`: 'hoy' | 'caducidades' | 'compra'. Con `contarPendientes` lee el número al crearse; si
 // falla, la pestaña dice «Compra» sin número. Devuelve { elemento, cargado, actualizar(n) }.
 export function crearPestanasInicio({ actual, contarPendientes = contarPorDefecto } = {}) {
   const contador = el('span', { class: 'pestanas-inicio__contador', hidden: true });
@@ -16,6 +16,7 @@ export function crearPestanasInicio({ actual, contarPendientes = contarPorDefect
     href, class: 'pestanas-inicio__pestana', 'aria-current': clave === actual ? 'page' : null,
   }, ...hijos);
   const elemento = el('nav', { class: 'pestanas-inicio', 'aria-label': 'Inicio' },
+    pestana('hoy', '#/hoy', 'Hoy'),
     pestana('caducidades', '#/listado', 'Caducidades'),
     // En un solo span: el contenedor flexible se comería el espacio de « · N».
     pestana('compra', '#/compra', el('span', {}, 'Compra', contador)),

@@ -1,11 +1,9 @@
-// Aviso de caducidad dentro de la app: preferencia de cada dispositivo, cierre en esta
-// apertura, el aviso del Listado y la sección "Avisos" de Ajustes. Spec:
+// Preferencia de cada dispositivo que decide si Hoy pregunta por los caducados
+// (pregunta-caducados.js) y la sección "Avisos" de Ajustes. Spec:
 // openspec/specs/expiry-alerts. Sin notificaciones del sistema ni permisos. Necesita el
 // DOM: se prueba en tests/navegador/avisos.test.js. No importa ui.js, auth.js ni config.js.
 
-import { URGENCIA } from './constantes.js';
-import { ICONOS } from './iconos.js';
-import { el, icono } from './utils.js';
+import { el } from './utils.js';
 
 const CLAVE = 'caducidades.avisos';
 
@@ -41,59 +39,8 @@ export function preferenciaAvisos({ clave = CLAVE, almacenamiento = () => window
   };
 }
 
-// La que comparten el Listado y Ajustes en la app.
+// La que comparten Hoy y Ajustes en la app.
 export const avisosPorDefecto = preferenciaAvisos();
-
-// ---------- Cierre en esta apertura ----------
-
-// Se pierde al recargar o volver a abrir la app (el módulo se evalúa de nuevo).
-let cerradoEnEstaApertura = false;
-
-export function cerrarAviso() {
-  cerradoEnEstaApertura = true;
-}
-
-export function avisoCerrado() {
-  return cerradoEnEstaApertura;
-}
-
-// Solo para las pruebas: como si se abriera la app otra vez.
-export function reiniciarAvisos() {
-  cerradoEnEstaApertura = false;
-}
-
-// ---------- Aviso del Listado ----------
-
-// Aviso con el resumen de productos urgentes (`resumirUrgentes` de productos.js). El botón
-// principal lleva al filtro del resumen y el ✕ lo cierra. Oculto hasta `actualizar`.
-export function crearAvisoCaducidad({ alElegirFiltro = () => {}, alCerrar = () => {} } = {}) {
-  let resumen = null;
-  const texto = el('span', { class: 'aviso-caducidad__texto' });
-  const elemento = el('div', { class: 'aviso-caducidad', role: 'status', hidden: true },
-    el('button', {
-      type: 'button',
-      class: 'aviso-caducidad__ver',
-      onClick: () => resumen && alElegirFiltro(resumen.filtro),
-    },
-    icono(ICONOS.alerta),
-    texto,
-    el('span', { class: 'aviso-caducidad__accion' }, el('span', { text: 'Ver' }), icono(ICONOS.siguiente))),
-    el('button', {
-      type: 'button',
-      class: 'aviso-caducidad__cerrar',
-      'aria-label': 'Cerrar aviso',
-      onClick: () => alCerrar(),
-    }, icono(ICONOS.cerrar)),
-  );
-
-  function actualizar(nuevo) {
-    resumen = nuevo;
-    texto.textContent = nuevo?.texto ?? '';
-    elemento.hidden = !nuevo;
-  }
-
-  return { elemento, actualizar };
-}
 
 // ---------- Sección de Ajustes ----------
 
@@ -110,11 +57,11 @@ export function crearSeccionAvisos({ preferencia = avisosPorDefecto } = {}) {
   const elemento = el('section', { class: 'ajustes-avisos' },
     el('h2', { class: 'ajustes-avisos__titulo', text: 'Avisos' }),
     el('label', { class: 'ajustes-avisos__opcion', for: interruptor.id },
-      el('span', { text: 'Avisar de lo que caduca pronto' }),
+      el('span', { text: 'Preguntar por los caducados' }),
       interruptor),
     el('p', {
       class: 'ajustes-avisos__ayuda',
-      text: `Al abrir la app, el listado avisa de los productos caducados o que caducan en los próximos ${URGENCIA.rojoMaxDias} días.`,
+      text: 'La página Hoy pregunta cada día si quieres eliminar los productos que han caducado.',
     }),
   );
 

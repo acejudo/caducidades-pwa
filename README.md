@@ -54,8 +54,12 @@ src/                    # la app (lo que se publica)
   sw.js                 # Service Worker: caché del shell y modo sin conexión
   css/styles.css        # reset, tokens de DESIGN.md, layout y componentes
   js/app.js             # arranque: Service Worker, rutas y control de acceso
-  js/router.js          # router por hash (#/listado, #/producto/:id…)
+  js/router.js          # router por hash (#/hoy, #/listado, #/producto/:id…)
   js/ui.js              # cabecera, navegación y pantallas (las no implementadas son marcadores)
+  js/hoy.js             # página Hoy: tira de 7 días y productos por día
+  js/calendario.js      # días y semanas de Hoy (lógica pura)
+  js/pregunta-caducados.js  # pregunta diaria por los caducados y lo conservado en el dispositivo
+  js/menu-anadir.js     # botón "Añadir" y su menú, comunes a Hoy y al Listado
   js/listado.js         # pantalla Listado: tarjetas, filtros Todas/Pronto/Caducadas y estados vacíos
   js/formulario.js      # pantallas Nuevo y Editar producto: campos, foto sugerida, plazos, validación, guardar, volver sin guardar y eliminar
   js/dialogo.js         # diálogo de confirmación (<dialog>) reutilizable
@@ -70,7 +74,7 @@ src/                    # la app (lo que se publica)
   js/storage.js         # almacenamiento local de productos y fotos reales en IndexedDB (sin conexión)
   js/drive.js           # cliente de Google Drive API (lista y fotos)
   js/fotos-reales.js    # compresión de las fotos de la cámara o la galería y pintado de la foto de un producto
-  js/avisos.js          # aviso de caducidad del Listado y su interruptor de Ajustes (preferencia por dispositivo)
+  js/avisos.js          # interruptor de Ajustes de la pregunta por los caducados (preferencia por dispositivo)
   js/plazos.js          # sitio y plazo propuestos por el nombre: lo aprendido y la tabla fija
   js/aprendidos.js      # plazos aprendidos: validación, nombres equivalentes y cuál vale para un nombre
   js/plazos-aprendidos.js  # pantalla Plazos aprendidos (Ajustes)
@@ -126,7 +130,7 @@ Para añadir o quitar una persona: actualiza los usuarios de prueba en Google, e
 ## Sincronización con Google Drive
 
 - La lista se guarda en `Caducidades/caducidades.json`, en el Drive de quien la crea (formato en [docs/SPEC.md](docs/SPEC.md) §4.2).
-- Se sincroniza sola mientras el token de Google está vigente: al entrar, al abrir la app, unos segundos después de cada cambio y al volver la conexión. Sin token vigente (por ejemplo, al abrir la app al día siguiente), toca el icono de la cabecera del Listado o **Sincronizar ahora** en Ajustes.
+- Se sincroniza sola mientras el token de Google está vigente: al entrar, al abrir la app, unos segundos después de cada cambio y al volver la conexión. Sin token vigente (por ejemplo, al abrir la app al día siguiente), toca el icono de la cabecera de Hoy, del Listado o de Compra, o **Sincronizar ahora** en Ajustes.
 - Sin conexión se sigue trabajando en local; los cambios quedan pendientes hasta la siguiente sincronización.
 - Si un producto se cambia en dos dispositivos, gana el cambio más reciente. Las bajas se purgan a los 90 días.
 

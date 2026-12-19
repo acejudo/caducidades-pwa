@@ -4,10 +4,9 @@
 
 import { listarProductos, eliminarProducto, eliminarProductos, obtenerFoto as obtenerFotoGuardada } from './storage.js';
 import {
-  diasRestantes, nivelUrgencia, textoRelativo, filtrarPorEstado, resumirUrgentes, FILTROS,
+  diasRestantes, nivelUrgencia, textoRelativo, filtrarPorEstado, FILTROS,
   contarPorFiltro, agruparPorSeccion, buscarPorNombre,
 } from './productos.js';
-import { avisosPorDefecto, avisoCerrado, cerrarAviso, crearAvisoCaducidad } from './avisos.js';
 import { crearAvisoSincronizacion } from './estado-sincronizacion.js';
 import { mostrarAviso, conIndicadorDeCarga } from './feedback.js';
 import { formatearFechaCorta, formatearCantidad } from './formato.js';
@@ -16,6 +15,7 @@ import { ICONOS } from './iconos.js';
 import { activarDeslizar } from './deslizar.js';
 import { activarPulsacionLarga } from './pulsacion.js';
 import { crearPestanasInicio, crearAccesoAjustes } from './pestanas-inicio.js';
+import { crearBotonAnadir } from './menu-anadir.js';
 import { confirmar as confirmarDialogo } from './dialogo.js';
 import { alternar, alternarGrupo, grupoCompleto, soloVisibles } from './seleccion.js';
 import { abrirCapa as abrirCapaHistorial } from './router.js';
@@ -113,31 +113,6 @@ function fila(producto, hoy, alEliminar, obtenerFoto) {
 // Crea la pantalla. Devuelve { elemento, cargado }: `elemento` se entrega al router de
 // inmediato y se rellena al leer los productos; `cargado` es la promesa de esa primera
 // lectura (la usan las pruebas). Las dependencias se pueden sustituir en las pruebas.
-// Menú de "Añadir" (product-list, "Navegación desde el listado"): "Producto" o "Desde
-// ticket". Se cierra al elegir, con Escape o tocando fuera.
-function abrirMenuAnadir(evento) {
-  const origen = evento.currentTarget;
-  const opcion = (href, texto, svg) => el('a', { href, class: 'menu-anadir__opcion' }, icono(svg), el('span', { text: texto }));
-  const dialogo = el('dialog', { class: 'dialogo menu-anadir', 'aria-label': 'Añadir' },
-    el('nav', { class: 'menu-anadir__opciones' },
-      opcion('#/producto/nuevo', 'Producto', ICONOS.mas),
-      opcion('#/ticket', 'Desde ticket', ICONOS.camara)));
-  const cerrar = () => {
-    if (dialogo.open) dialogo.close();
-    dialogo.remove();
-  };
-  dialogo.addEventListener('cancel', (e) => {
-    e.preventDefault();
-    cerrar();
-    if (origen.isConnected) origen.focus();
-  });
-  dialogo.addEventListener('click', (e) => {
-    if (e.target === dialogo || e.target.closest('a')) cerrar();
-  });
-  document.body.append(dialogo);
-  dialogo.showModal();
-}
-
 export function crearPantallaListado({
   listar = listarProductos,
   hoy = () => new Date(),
@@ -147,8 +122,6 @@ export function crearPantallaListado({
   abrirCapa = abrirCapaHistorial,
   confirmar = confirmarDialogo,
   obtenerFoto = obtenerFotoGuardada,
-  // Aviso de caducidad (expiry-alerts): preferencia y cierre en esta apertura.
-  avisos = { activado: () => avisosPorDefecto.activado(), cerrado: avisoCerrado, cerrar: cerrarAviso },
   // El sincronizador de la app (lo pasa ui.js): muestra el aviso de cambios sin sincronizar.
   sincronizador = null,
   // Aviso breve tras eliminar y retraso del indicador de carga (ui-feedback).
@@ -190,15 +163,7 @@ export function crearPantallaListado({
   });
   const contenido = el('div', { id: 'listado-panel', class: 'listado__contenido', role: 'tabpanel', 'aria-busy': 'true' });
   const aviso = el('p', { class: 'listado__aviso', role: 'alert', hidden: true });
-  const avisoCaducidad = crearAvisoCaducidad({
-    alElegirFiltro: (clave) => elegirFiltro(clave),
-    alCerrar: () => {
-      avisos.cerrar();
-      pintar();
-    },
-  });
-  const botonAnadir = el('button', { type: 'button', class: 'fab', 'aria-haspopup': 'dialog', onClick: abrirMenuAnadir },
-    icono(ICONOS.mas), el('span', { class: 'fab__texto', text: 'Añadir' }));
+  const botonAnadir = crearBotonAnadir();
   // Barra del modo selección. El error va en ella: arriba no se vería con la lista desplazada.
   const errorSeleccion = el('p', { class: 'seleccion__error', role: 'alert', hidden: true });
   const estadoSeleccion = el('span', { class: 'solo-lectores', role: 'status' });
@@ -216,7 +181,6 @@ export function crearPantallaListado({
     el('div', { class: 'listado__controles' }, zonaBusqueda, botonSeleccionar),
     barraFiltros,
     sincronizador && crearAvisoSincronizacion({ sincronizador }).elemento,
-    avisoCaducidad.elemento,
     aviso,
     contenido,
     botonAnadir,
@@ -380,8 +344,6 @@ export function crearPantallaListado({
   function pintarLista() {
     const ahora = hoy();
     marcarPestanas();
-    // El aviso se calcula con los mismos productos y la misma fecha que la lista.
-    avisoCaducidad.actualizar(avisos.activado() && !avisos.cerrado() ? resumirUrgentes(productos, ahora) : null);
     vaciar(contenido);
     // Sin ningún producto no hay nada que filtrar ni buscar: se ocultan los dos.
     barraFiltros.hidden = productos.length === 0;
@@ -443,7 +405,6 @@ export function crearPantallaListado({
     barraFiltros.hidden = true;
     zonaBusqueda.hidden = true;
     botonSeleccionar.hidden = true;
-    avisoCaducidad.actualizar(null);
     vaciar(contenido);
     contenido.append(el('div', { class: 'listado__error', role: 'alert' },
       el('p', { class: 'listado__error-titulo', text: 'No se pudieron cargar los productos' }),
