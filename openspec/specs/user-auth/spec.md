@@ -37,7 +37,7 @@ La app SHALL permitir el acceso solo si el email de Google está verificado y su
 
 #### Scenario: Email autorizado
 - **WHEN** inicia sesión un usuario cuyo email está en la lista de autorizados
-- **THEN** se guarda la sesión y se muestra Listado
+- **THEN** se guarda la sesión y se muestra Hoy
 
 #### Scenario: Mayúsculas en el email
 - **WHEN** el email autorizado es `ana@gmail.com` y Google devuelve `Ana@Gmail.com`
@@ -62,11 +62,11 @@ Tras un login autorizado, la app SHALL guardar en el dispositivo el email y el n
 
 #### Scenario: Reapertura
 - **WHEN** un usuario autorizado cierra la app y la vuelve a abrir al día siguiente
-- **THEN** se muestra Listado sin pasar por Login
+- **THEN** se muestra Hoy sin pasar por Login
 
 #### Scenario: Reapertura sin conexión
 - **WHEN** un usuario autorizado abre la app instalada en modo avión
-- **THEN** se muestra Listado
+- **THEN** se muestra Hoy
 
 ### Requirement: Revalidación de la sesión guardada
 Al arrancar, la app SHALL comprobar que el email de la sesión guardada sigue en la lista de autorizados. Si ya no lo está, MUST borrar la sesión y mostrar Login.
@@ -76,11 +76,11 @@ Al arrancar, la app SHALL comprobar que el email de la sesión guardada sigue en
 - **THEN** la sesión se borra y se muestra Login
 
 ### Requirement: Login inaccesible con sesión
-Con una sesión autorizada, la ruta de Login SHALL redirigir a Listado.
+Con una sesión autorizada, la ruta de Login SHALL redirigir a Hoy.
 
 #### Scenario: Abrir Login con sesión
 - **WHEN** un usuario con sesión abre la URL de Login
-- **THEN** se muestra Listado
+- **THEN** se muestra Hoy
 
 ### Requirement: Login sin conexión
 Si no hay sesión y el dispositivo no tiene conexión, la pantalla de Login SHALL indicar que se necesita conexión para entrar y MUST desactivar el botón "Entrar con Google" hasta que vuelva la conexión.

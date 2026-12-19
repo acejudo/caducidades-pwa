@@ -7,7 +7,7 @@ Define cómo se navega entre las pantallas de Caducidades: qué rutas existen, c
 ## Requirements
 
 ### Requirement: Rutas de pantalla
-La app SHALL ofrecer una ruta direccionable en la URL para cada pantalla de `docs/SPEC.md` §5: Login, Listado, Nuevo producto, Detalle de producto (con id), Editar producto (con id), Elegir foto y Ajustes. Elegir foto MUST tener una ruta por formulario de origen (Nuevo producto, y Editar producto con id). Al entrar en una ruta, la app MUST mostrar la pantalla correspondiente con su título en español, aunque su contenido aún sea un marcador vacío.
+La app SHALL ofrecer una ruta direccionable en la URL para cada pantalla de `docs/SPEC.md` §5: Login, Hoy, Listado, Nuevo producto, Detalle de producto (con id), Editar producto (con id), Elegir foto y Ajustes. Elegir foto MUST tener una ruta por formulario de origen (Nuevo producto, y Editar producto con id). Al entrar en una ruta, la app MUST mostrar la pantalla correspondiente con su título en español, aunque su contenido aún sea un marcador vacío.
 
 #### Scenario: Acceso directo a una ruta
 - **WHEN** el usuario abre la app con la URL de la pantalla Ajustes
@@ -23,7 +23,7 @@ La app SHALL ofrecer una ruta direccionable en la URL para cada pantalla de `doc
 
 #### Scenario: Ruta antigua de Elegir foto
 - **WHEN** el usuario abre la ruta `/elegir-foto`
-- **THEN** se trata como una ruta inexistente y se muestra Listado
+- **THEN** se trata como una ruta inexistente y se muestra Hoy
 
 ### Requirement: Navegación sin recarga e historial
 Cambiar de pantalla MUST NOT recargar la página. Los botones Atrás y Adelante del navegador o del sistema SHALL recorrer las pantallas visitadas.
@@ -33,15 +33,15 @@ Cambiar de pantalla MUST NOT recargar la página. Los botones Atrás y Adelante 
 - **THEN** vuelve a mostrarse Listado sin recargar la página
 
 ### Requirement: Ruta por defecto y rutas desconocidas
-Si la URL no indica ruta, la app SHALL mostrar Listado. Si la ruta no existe, la app SHALL redirigir a Listado sin dejar la ruta inválida en el historial.
+Si la URL no indica ruta, la app SHALL mostrar Hoy. Si la ruta no existe, la app SHALL redirigir a Hoy sin dejar la ruta inválida en el historial.
 
 #### Scenario: Apertura sin ruta
 - **WHEN** el usuario abre la URL raíz de la app
-- **THEN** se muestra la pantalla Listado
+- **THEN** se muestra la pantalla Hoy
 
 #### Scenario: Ruta inexistente
 - **WHEN** el usuario abre una ruta que no existe
-- **THEN** se muestra Listado y la URL pasa a ser la de Listado
+- **THEN** se muestra Hoy y la URL pasa a ser la de Hoy
 
 ### Requirement: Restricción de acceso a rutas
 La navegación SHALL ofrecer un punto de control que decida, antes de mostrar cada pantalla, si se permite el acceso o se redirige a otra ruta. La autenticación (capacidad `user-auth`) usa este control. La ruta a la que redirige MUST ser una que el propio control permita, para que nunca se produzca un bucle de redirecciones.
@@ -59,7 +59,7 @@ La navegación SHALL ofrecer un punto de control que decida, antes de mostrar ca
 - **THEN** se muestra Login de forma estable, sin redirecciones sucesivas
 
 ### Requirement: Flecha de volver en pantallas secundarias
-Las pantallas Nuevo producto, Detalle, Editar producto, Elegir foto y Ajustes SHALL mostrar en la cabecera una flecha de volver. Al pulsarla, la app MUST volver a la pantalla anterior de la propia app; si no hay ninguna (se entró directamente por URL), MUST ir a la pantalla padre de la ruta. La pantalla padre de Elegir foto MUST ser su formulario de origen, y la de Ajustes, Listado. Listado y Login MUST NOT mostrar la flecha.
+Las pantallas Nuevo producto, Detalle, Editar producto, Elegir foto y Ajustes SHALL mostrar en la cabecera una flecha de volver. Al pulsarla, la app MUST volver a la pantalla anterior de la propia app; si no hay ninguna (se entró directamente por URL), MUST ir a la pantalla padre de la ruta. La pantalla padre de Elegir foto MUST ser su formulario de origen, y la de Ajustes, Listado. Hoy, Listado, Compra y Login MUST NOT mostrar la flecha.
 
 #### Scenario: Volver tras navegar dentro de la app
 - **WHEN** el usuario va de Listado a Detalle y pulsa la flecha de volver
@@ -78,11 +78,15 @@ Las pantallas Nuevo producto, Detalle, Editar producto, Elegir foto y Ajustes SH
 - **THEN** se muestra Listado
 
 #### Scenario: Sin flecha en pantallas principales
-- **WHEN** se muestra Listado o Login
+- **WHEN** se muestra Hoy, Listado, Compra o Login
 - **THEN** la cabecera no tiene flecha de volver
 
+#### Scenario: Volver a Hoy
+- **WHEN** el usuario va de Hoy a Ajustes y pulsa la flecha de volver
+- **THEN** se muestra Hoy
+
 ### Requirement: Recorrido completo tocando
-Todas las pantallas de la sesión SHALL ser accesibles tocando, sin escribir URLs: Listado ofrece un botón flotante "Añadir" que abre Nuevo producto, un icono "Ajustes" en la cabecera que abre Ajustes y cada producto de la lista abre su Detalle; Detalle ofrece un botón "Editar" que abre Editar producto; Nuevo y Editar ofrecen una zona de foto que abre Elegir foto. Login se muestra solo cuando no hay sesión y se alcanza mediante "Cerrar sesión" en Ajustes.
+Todas las pantallas de la sesión SHALL ser accesibles tocando, sin escribir URLs: las pestañas del inicio llevan a Hoy, Listado y Compra; en Hoy y Listado, "Añadir" abre Nuevo producto, el icono "Ajustes" de la cabecera abre Ajustes y cada producto abre su Detalle; en Detalle, "Editar" abre Editar producto; en Nuevo y Editar, la zona de foto abre Elegir foto. Login se muestra solo cuando no hay sesión y se alcanza mediante "Cerrar sesión" en Ajustes.
 
 #### Scenario: Del listado al alta
 - **WHEN** el usuario pulsa el botón "Añadir" en Listado
@@ -102,17 +106,17 @@ Todas las pantallas de la sesión SHALL ser accesibles tocando, sin escribir URL
 
 #### Scenario: App instalada sin barra de direcciones
 - **WHEN** un usuario con sesión y al menos un producto guardado usa la app instalada a pantalla completa
-- **THEN** puede llegar a las seis pantallas de la sesión solo tocando elementos de la interfaz
+- **THEN** puede llegar a todas las pantallas de la sesión solo tocando elementos de la interfaz
 
 ### Requirement: Direcciones con codificación no válida
 Una dirección cuya ruta contiene una secuencia de escape no válida (por ejemplo, un `%` que no va seguido de dos dígitos hexadecimales) SHALL tratarse como una ruta inexistente. La app MUST NOT quedarse en blanco ni lanzar un error sin capturar.
 
 #### Scenario: Porcentaje mal formado
 - **WHEN** el usuario abre `#/producto/%E0%A4%A` o `#/producto/100%`
-- **THEN** se muestra Listado y la URL pasa a ser la de Listado
+- **THEN** se muestra Hoy y la URL pasa a ser la de Hoy
 
 ### Requirement: Acceso a Ajustes
-La cabecera de Listado y la de Compra SHALL mostrar, a la derecha y detrás del estado de sincronización, un botón con el icono de ajustes y el nombre accesible "Ajustes", con el tamaño táctil mínimo, que abre Ajustes. Ninguna pantalla MUST mostrar una barra de navegación inferior.
+La cabecera de Hoy, la de Listado y la de Compra SHALL mostrar, a la derecha y detrás del estado de sincronización, un botón con el icono de ajustes y el nombre accesible "Ajustes", con el tamaño táctil mínimo, que abre Ajustes. Ninguna pantalla MUST mostrar una barra de navegación inferior.
 
 #### Scenario: Abrir Ajustes desde el Listado
 - **WHEN** el usuario pulsa el icono "Ajustes" en la cabecera de Listado
@@ -125,6 +129,10 @@ La cabecera de Listado y la de Compra SHALL mostrar, a la derecha y detrás del 
 #### Scenario: Sin barra inferior
 - **WHEN** se muestra cualquier pantalla de la app
 - **THEN** no hay barra de navegación inferior
+
+#### Scenario: Abrir Ajustes desde Hoy
+- **WHEN** el usuario pulsa el icono "Ajustes" en la cabecera de Hoy y después la flecha de volver
+- **THEN** se muestra Ajustes y después vuelve a Hoy
 
 ### Requirement: Volver con cambios sin guardar
 Antes de que la flecha de volver de la cabecera deje una pantalla, la app SHALL dejar que esa pantalla lo confirme. Si la pantalla no lo permite (por ejemplo, el usuario decide seguir editando), la app MUST seguir en ella sin cambiar de ruta. Las pantallas que no piden confirmación vuelven directamente, como hasta ahora.
@@ -174,7 +182,7 @@ La app SHALL ofrecer, con sesión, la pantalla Compra en `#/compra`, con el tít
 - **THEN** se muestra Login
 
 ### Requirement: Pestañas del inicio
-Listado y Compra SHALL mostrar arriba dos pestañas, «Caducidades» y «Compra · N», donde N es el número de productos por comprar. La pestaña de la pantalla actual MUST verse seleccionada y anunciarse así. Tocar la otra MUST abrir su pantalla.
+Hoy, Listado y Compra SHALL mostrar arriba tres pestañas, en este orden: «Hoy», «Caducidades» y «Compra · N», donde N es el número de productos por comprar. La pestaña de la pantalla actual MUST verse seleccionada y anunciarse así. Tocar otra MUST abrir su pantalla. Las tres MUST caber en una fila, sin cortes, a 360 px de ancho.
 
 #### Scenario: Ir a Compra
 - **WHEN** el usuario está en el Listado y toca «Compra · 6»
@@ -186,11 +194,19 @@ Listado y Compra SHALL mostrar arriba dos pestañas, «Caducidades» y «Compra 
 
 #### Scenario: Contador
 - **WHEN** hay 4 productos por comprar y 2 comprados
-- **THEN** la pestaña dice «Compra · 4» en las dos pantallas
+- **THEN** la pestaña dice «Compra · 4» en las tres pantallas
 
 #### Scenario: Contador al marcar
 - **WHEN** el usuario está en Compra y marca un producto como comprado
 - **THEN** el contador de la pestaña baja en uno
+
+#### Scenario: Ir a Hoy
+- **WHEN** el usuario está en el Listado y toca «Hoy»
+- **THEN** se muestra Hoy con su pestaña seleccionada
+
+#### Scenario: Pestañas en un móvil estrecho
+- **WHEN** hay 100 productos por comprar y se ve el inicio a 360 px de ancho
+- **THEN** las tres pestañas se leen enteras en una fila, con el tamaño táctil mínimo
 
 ### Requirement: Atrás en el modo selección
 Con el modo selección del Listado activo, Atrás SHALL salir del modo sin cambiar de pantalla ni eliminar nada. Salir del modo de cualquier forma MUST NOT dejar pasos de más en el historial: el siguiente Atrás hace lo mismo que si el modo no se hubiera abierto.
@@ -210,3 +226,29 @@ Con el modo selección del Listado activo, Atrás SHALL salir del modo sin cambi
 #### Scenario: Recargar con el modo activo
 - **WHEN** la app se recarga con el modo selección activo
 - **THEN** se abre el Listado normal, sin nada marcado y sin un paso de más en el historial
+
+### Requirement: Ruta de Hoy
+La app SHALL ofrecer, con sesión, la pantalla Hoy en `#/hoy`, con el título «Caducidades» y sin flecha de volver.
+
+#### Scenario: Acceso directo a Hoy
+- **WHEN** el usuario abre la app con la URL `#/hoy` y tiene sesión
+- **THEN** se muestra la pantalla Hoy
+
+#### Scenario: Hoy sin sesión
+- **WHEN** se abre `#/hoy` sin sesión
+- **THEN** se muestra Login
+
+### Requirement: Apertura de la app instalada
+La app instalada SHALL abrirse en Hoy, también si se instaló con una versión que empezaba en Listado. Recargar la app, navegar por ella o abrir la dirección de Listado en el navegador MUST NOT cambiar de pantalla por esta regla.
+
+#### Scenario: Instalada antes del cambio
+- **WHEN** la app se instaló cuando empezaba en Listado y el usuario la abre desde su icono
+- **THEN** se muestra Hoy, y Atrás no lleva a Listado
+
+#### Scenario: Recargar en Listado
+- **WHEN** el usuario está en Listado con la app instalada y la recarga
+- **THEN** sigue en Listado
+
+#### Scenario: Listado desde el navegador
+- **WHEN** el usuario abre la dirección de Listado en una pestaña del navegador
+- **THEN** se muestra Listado

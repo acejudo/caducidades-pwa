@@ -43,7 +43,7 @@
 - [x] 7.1 `npm test` y `npm run test:navegador` en verde, y `openspec validate pagina-hoy --strict` sin avisos.
 - [x] 7.2 Capturas con `captura-app.mjs` a 360 y 390 px: con caducados, con un día elegido, semana vacía, 12 caducados y confirmación. Comparar con el boceto y verificar que no hay cortes ni errores de consola o de CSP.
 - [x] 7.3 Repasar el diff con la regla «Nada de pistas en lo que se publica» de `CLAUDE.md` antes del *commit*.
-- [ ] 7.4 Manual (usuario, móvil instalado): la app se abre en Hoy desde el icono de siempre, se eliminan unos caducados y se conserva otro, las bajas se sincronizan y al día siguiente vuelve a preguntar.
+- [x] 7.4 Manual (usuario, móvil instalado): la app se abre en Hoy desde el icono de siempre, se eliminan unos caducados y se conserva otro, las bajas se sincronizan y al día siguiente vuelve a preguntar.
 
 ## Workflow follow-up
 

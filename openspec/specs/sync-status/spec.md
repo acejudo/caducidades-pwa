@@ -28,7 +28,7 @@ La app SHALL tener en cada momento uno de estos estados de sincronización, con 
 - **THEN** el estado es "Toca para sincronizar"
 
 ### Requirement: Icono de estado en la cabecera
-La cabecera del Listado y la de Compra SHALL mostrar a la derecha del título un botón con un icono de sincronización que refleja el estado: girando mientras sincroniza, con una marca de aviso si hay cambios pendientes, hay que tocar o hubo un error, y tachado sin conexión. Su nombre accesible MUST incluir el texto del estado. Al pulsarlo MUST sincronizar a petición según `drive-sync`. Sin conexión o mientras sincroniza, MUST estar desactivado.
+La cabecera de Hoy, la del Listado y la de Compra SHALL mostrar a la derecha del título un botón con un icono de sincronización que refleja el estado: girando mientras sincroniza, con una marca de aviso si hay cambios pendientes, hay que tocar o hubo un error, y tachado sin conexión. Su nombre accesible MUST incluir el texto del estado. Al pulsarlo MUST sincronizar a petición según `drive-sync`. Sin conexión o mientras sincroniza, MUST estar desactivado.
 
 #### Scenario: Pulsar el icono
 - **WHEN** el estado es "Toca para sincronizar" y el usuario pulsa el icono
@@ -45,6 +45,10 @@ La cabecera del Listado y la de Compra SHALL mostrar a la derecha del título un
 #### Scenario: Sin conexión
 - **WHEN** no hay conexión
 - **THEN** el icono aparece tachado y desactivado
+
+#### Scenario: Icono en Hoy
+- **WHEN** el usuario está en Hoy con cambios pendientes y pulsa el icono
+- **THEN** se sincroniza a petición igual que desde el Listado
 
 ### Requirement: Sincronización en Ajustes
 Ajustes SHALL mostrar una sección "Sincronización" con el estado actual, la fecha y hora de la última sincronización correcta ("Última sincronización: hoy a las 18:30", o "Nunca") y un botón "Sincronizar ahora" que sincroniza a petición. Si hubo un error, MUST mostrar también su mensaje. El botón MUST estar desactivado sin conexión o mientras sincroniza.
@@ -69,11 +73,11 @@ El icono y la sección de Ajustes SHALL actualizarse solos cuando cambia el esta
 - **THEN** al volver al Listado, el icono indica que hay que tocar para sincronizar
 
 ### Requirement: Aviso de cambios sin sincronizar
-Si hay cambios pendientes, no hay token vigente y hay conexión, el Listado SHALL mostrar encima de la lista el aviso "Hay cambios sin sincronizar. Toca para sincronizar". Al tocarlo MUST sincronizar a petición según `drive-sync`, que es la única forma de abrir la ventana de Google. El aviso MUST NOT mostrarse mientras se sincroniza ni cuando deja de haber cambios pendientes.
+Si hay cambios pendientes, no hay token vigente y hay conexión, Hoy y el Listado SHALL mostrar, debajo de las pestañas del inicio y antes de los productos, el aviso "Hay cambios sin sincronizar. Toca para sincronizar". Al tocarlo MUST sincronizar a petición según `drive-sync`, que es la única forma de abrir la ventana de Google. El aviso MUST NOT mostrarse mientras se sincroniza ni cuando deja de haber cambios pendientes.
 
 #### Scenario: Abrir la app con cambios pendientes
 - **WHEN** el usuario abre la app al día siguiente, con conexión, sin token vigente y con un alta que no se llegó a subir
-- **THEN** el Listado muestra "Hay cambios sin sincronizar. Toca para sincronizar"
+- **THEN** Hoy y el Listado muestran "Hay cambios sin sincronizar. Toca para sincronizar"
 
 #### Scenario: Tocar el aviso
 - **WHEN** el usuario toca el aviso y la sincronización termina bien

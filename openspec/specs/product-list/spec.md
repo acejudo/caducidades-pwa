@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define la pantalla principal de Caducidades: muestra los productos guardados en el dispositivo ordenados por caducidad, con su urgencia bien visible, permite filtrarlos por estado y lleva al alta y al detalle.
+Define el Listado, la pestaña «Caducidades» del inicio: muestra todos los productos guardados en el dispositivo ordenados por caducidad, con su urgencia bien visible, permite filtrarlos por estado y lleva al alta y al detalle.
 
 ## Requirements
 

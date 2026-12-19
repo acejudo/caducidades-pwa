@@ -88,7 +88,7 @@ Las pantallas Nuevo producto, Detalle, Editar producto, Elegir foto y Ajustes SH
 - **THEN** se muestra Hoy
 
 ### Requirement: Recorrido completo tocando
-Todas las pantallas de la sesión SHALL ser accesibles tocando, sin escribir URLs: las pestañas del inicio llevan a Hoy, Listado y Compra; Hoy y Listado ofrecen un botón flotante "Añadir" que abre Nuevo producto, un icono "Ajustes" en la cabecera que abre Ajustes y cada producto de sus listas abre su Detalle; Detalle ofrece un botón "Editar" que abre Editar producto; Nuevo y Editar ofrecen una zona de foto que abre Elegir foto. Login se muestra solo cuando no hay sesión y se alcanza mediante "Cerrar sesión" en Ajustes.
+Todas las pantallas de la sesión SHALL ser accesibles tocando, sin escribir URLs: las pestañas del inicio llevan a Hoy, Listado y Compra; en Hoy y Listado, "Añadir" abre Nuevo producto, el icono "Ajustes" de la cabecera abre Ajustes y cada producto abre su Detalle; en Detalle, "Editar" abre Editar producto; en Nuevo y Editar, la zona de foto abre Elegir foto. Login se muestra solo cuando no hay sesión y se alcanza mediante "Cerrar sesión" en Ajustes.
 
 #### Scenario: Del listado al alta
 - **WHEN** el usuario pulsa el botón "Añadir" en Listado

@@ -29,7 +29,7 @@ Tras guardar un producto (alta o edición), la app SHALL mostrar un aviso breve 
 - **THEN** solo se ve el último
 
 ### Requirement: Indicador de carga
-Mientras se leen los productos, el Listado, el Detalle y Editar producto SHALL mostrar "Cargando…" si la lectura tarda más de 300 ms. En lecturas más rápidas MUST NOT mostrarse, para que la pantalla no parpadee. El indicador MUST desaparecer al terminar la lectura, tanto si va bien como si falla.
+Mientras se leen los productos, Hoy, el Listado, el Detalle y Editar producto SHALL mostrar "Cargando…" si la lectura tarda más de 300 ms. En lecturas más rápidas MUST NOT mostrarse, para que la pantalla no parpadee. El indicador MUST desaparecer al terminar la lectura, tanto si va bien como si falla.
 
 #### Scenario: Lectura lenta
 - **WHEN** leer los productos tarda 1 segundo al abrir el Listado
@@ -43,8 +43,12 @@ Mientras se leen los productos, el Listado, el Detalle y Editar producto SHALL m
 - **WHEN** la lectura tarda y después falla
 - **THEN** "Cargando…" se sustituye por el mensaje de error con "Reintentar"
 
+#### Scenario: Lectura lenta en Hoy
+- **WHEN** leer los productos tarda 1 segundo al abrir Hoy
+- **THEN** se ve "Cargando…" hasta que aparece la tira de días
+
 ### Requirement: Aviso breve tras eliminar varios
-Tras eliminar varios productos desde el modo selección, la app SHALL mostrar un solo aviso breve con el número de productos eliminados, con el mismo aspecto y duración que el de eliminar uno. Si solo se elimina uno, MUST decir "Producto eliminado".
+Tras eliminar varios productos desde el modo selección o desde la pregunta por los caducados de Hoy, la app SHALL mostrar un solo aviso breve con el número de productos eliminados, con el mismo aspecto y duración que el de eliminar uno. Si solo se elimina uno, MUST decir "Producto eliminado".
 
 #### Scenario: Eliminar ocho productos
 - **WHEN** el usuario elimina 8 productos seleccionados
@@ -53,3 +57,7 @@ Tras eliminar varios productos desde el modo selección, la app SHALL mostrar un
 #### Scenario: Eliminar un solo seleccionado
 - **WHEN** el usuario elimina un único producto desde el modo selección
 - **THEN** se ve "Producto eliminado"
+
+#### Scenario: Eliminar caducados desde Hoy
+- **WHEN** el usuario elimina 3 caducados desde Hoy
+- **THEN** se ve "3 productos eliminados" una sola vez
